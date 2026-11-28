@@ -79,3 +79,26 @@ describe("x2 par compte : résumé des 13 comptes", () => {
     expect(container.textContent).not.toContain("25/11");
   });
 });
+
+describe("x2 par compte : le site fait foi (correctif du 28/11/2026)", () => {
+  const AUJ2 = "2026-11-28";
+  it("ligne « retiré à la main » mais x2 vu sur le site : posé et validé, marqué « lu sur le site »", () => {
+    const r = resumerX2([l({ compte: "02", pick_date: "2026-11-23", statut: "annule_site", date_site: null })], AUJ2, () => false,
+      ["02"], [{ compte: "02", pick_date: "2026-11-23", joueur: "Luka Dončić" }]);
+    expect(r[0].ceMois).toEqual({ etat: "valide", date: "23/11", joueur: "Luka Dončić", vuSurSite: true });
+  });
+  it("aucune ligne mais x2 vu sur le site (compte 01 du 23/11) : posé", () => {
+    const r = resumerX2([], AUJ2, () => false, ["01"], [{ compte: "01", pick_date: "2026-11-23", joueur: "Luka Dončić" }]);
+    expect(r[0].ceMois.etat).toBe("valide");
+  });
+  it("un x2 bien posé n'est pas remplacé ; un x2 vu sur une soirée secrète reste secret", () => {
+    const pose = resumerX2([l({ compte: "03" })], AUJ2, () => false, ["03"], [{ compte: "03", pick_date: "2026-11-27", joueur: "X" }]);
+    expect(pose[0].ceMois.joueur).toBe("Luka Doncic");
+    const sec = resumerX2([], AUJ2, (c, d) => c === "02" && d === "2026-11-28", ["02"], [{ compte: "02", pick_date: "2026-11-28", joueur: "Caché" }]);
+    expect(sec[0].ceMois).toEqual({ etat: "secret", date: null, joueur: null });
+  });
+  it("échec : la raison est montrée", () => {
+    const r = resumerX2([l({ compte: "01", pick_date: "2026-11-29", statut: "echec", message: "x2 du mois déjà posé le 23/11 sur le site" })], AUJ2, () => false, ["01"]);
+    expect(r[0].ceMois.detail).toMatch(/23\/11/);
+  });
+});
