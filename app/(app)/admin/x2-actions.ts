@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { COMPTES_X2, MODES_X2, validerDemandeX2, type ModeX2 } from "@/lib/x2";
-import { chargerLignesX2, ecrireX2, verifierX2 } from "@/lib/x2-pose";
+import { chargerLignesX2, ecrireX2, messageEcartes, separerX2DejaPoses, verifierX2 } from "@/lib/x2-pose";
 import { aujourdhuiNY } from "@/lib/planning";
 import { refusSecret } from "@/lib/secret";
 
@@ -80,16 +80,20 @@ export async function poserX2Comptes(date: string, comptes: string[]): Promise<R
   ]);
   if (picksRes.error) return { ok: false, error: picksRes.error.message };
   if (lignesRes.erreur) return { ok: false, error: lignesRes.erreur };
-  const affectations = (picksRes.data ?? []).map((p) => ({ compte: p.compte, joueur: p.player }));
-  if (affectations.length === 0) return { ok: false, error: "Il faut d'abord un pick sur cette soirée : le x2 est lié au joueur." };
+  const tous = (picksRes.data ?? []).map((p) => ({ compte: p.compte, joueur: p.player }));
+  if (tous.length === 0) return { ok: false, error: "Il faut d'abord un pick sur cette soirée : le x2 est lié au joueur." };
+  // x2 du mois déjà posé : le compte est écarté, jamais déplacé (règle du 29/11/2026).
+  const { gardees: affectations, ecartes } = separerX2DejaPoses(tous, lignesRes.lignes, date);
+  if (affectations.length === 0) return { ok: false, error: messageEcartes(ecartes) };
 
   const refus = verifierX2({ date, aujourdhui, affectations, lignes: lignesRes.lignes });
   if (refus) return { ok: false, error: refus };
   const res = await ecrireX2(supabase, date, affectations, lignesRes.lignes);
   if (!res.ok) return res;
   revalider();
-  const sansPick = liste.filter((c) => !affectations.some((a) => a.compte === c));
-  return { ok: true, message: sansPick.length > 0 ? `${res.message} (Sans pick, ignoré : ${sansPick.join(", ")}.)` : res.message };
+  const sansPick = liste.filter((c) => !tous.some((a) => a.compte === c));
+  const notes = [sansPick.length > 0 ? `(Sans pick, ignoré : ${sansPick.join(", ")}.)` : "", messageEcartes(ecartes)].filter(Boolean);
+  return { ok: true, message: [res.message, ...notes].join(" ") };
 }
 
 // Retire le x2 du mois : le robot le retire du site au prochain passage.

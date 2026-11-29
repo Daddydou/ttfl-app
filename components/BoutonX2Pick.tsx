@@ -5,16 +5,20 @@ import { useRouter } from "next/navigation";
 import { poserX2Comptes } from "@/app/(app)/admin/x2-actions";
 import { aujourdhuiNY } from "@/lib/planning";
 import { x2Possible } from "@/lib/x2";
+import { comptesX2Libres } from "@/lib/x2-utilises";
+import { useX2Utilises } from "@/components/X2UtilisesContext";
 
 // Bouton « ×2 » : pose le x2 du mois sur le pick DÉJÀ enregistré (sans changer de joueur), pour les comptes donnés.
 // À mettre à côté d'un pick existant (« Pické », « Changer »). Deux temps : un premier appui arme, le second pose.
-// Ne s'affiche pas pour une soirée passée ou hors de la saison du x2 ; le serveur revérifie tout.
+// Ne s'affiche pas pour une soirée passée, hors de la saison du x2, ni quand le x2 du mois est déjà posé sur tous ces
+// comptes (règle du 29/11/2026 : un x2 posé ne se déplace plus) ; le serveur revérifie tout.
 export function BoutonX2Pick({ date, comptes }: { date: string; comptes: string[] }) {
   const router = useRouter();
   const [arme, setArme] = useState(false);
   const [retour, setRetour] = useState<{ ok: boolean; texte: string } | null>(null);
   const [pending, start] = useTransition();
-  if (comptes.length === 0 || !x2Possible(date, aujourdhuiNY())) return null;
+  const libres = comptesX2Libres(useX2Utilises(), comptes, date);
+  if (libres.length === 0 || !x2Possible(date, aujourdhuiNY())) return null;
 
   function agir() {
     if (!arme) {
@@ -23,7 +27,7 @@ export function BoutonX2Pick({ date, comptes }: { date: string; comptes: string[
       return;
     }
     start(async () => {
-      const res = await poserX2Comptes(date, comptes);
+      const res = await poserX2Comptes(date, libres);
       setArme(false);
       setRetour(res.ok ? { ok: true, texte: res.message } : { ok: false, texte: res.error });
       if (res.ok) router.refresh();

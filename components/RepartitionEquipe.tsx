@@ -7,6 +7,8 @@ import { listerJoueursDuSoir, pickRepartition, type JoueurDuSoir } from "@/app/a
 import { fmtNum, frDate } from "@/lib/format";
 import { aujourdhuiNY, joursEntre, normaliserNom } from "@/lib/planning";
 import { libelleMois, moisDe, x2Possible } from "@/lib/x2";
+import { comptesX2Libres } from "@/lib/x2-utilises";
+import { useX2Utilises } from "@/components/X2UtilisesContext";
 import { MARGE_BRUIT, PART_MAX, repartirEquipe } from "@/lib/repartition";
 import type { Mode } from "@/lib/types";
 import Portail from "@/components/ui/Portail";
@@ -74,6 +76,9 @@ export function RepartitionEquipe({
   }
 
   const x2Autorise = x2Possible(date, aujourdhuiNY());
+  const x2Utilises = useX2Utilises();
+  // comptes d'un groupe qui peuvent encore recevoir le x2 du mois (un x2 déjà posé ne se déplace plus)
+  const libresX2 = (comptesGroupe: string[]) => comptesX2Libres(x2Utilises, comptesGroupe, date);
   const basculerX2 = (joueur: string) =>
     setGroupesX2((l) => (l.includes(joueur) ? l.filter((j) => j !== joueur) : [...l, joueur]));
 
@@ -85,7 +90,7 @@ export function RepartitionEquipe({
         mode,
         date,
         proposition.groupes.map((g) => ({ player: g.player, comptes: g.comptes })),
-        proposition.groupes.filter((g) => groupesX2.includes(g.player)).flatMap((g) => g.comptes),
+        proposition.groupes.filter((g) => groupesX2.includes(g.player)).flatMap((g) => libresX2(g.comptes)),
       );
       if (res.ok) {
         fermer();
@@ -171,7 +176,7 @@ export function RepartitionEquipe({
                     <div className="text-[13px] text-fg-muted">
                       {g.comptes.length} compte{g.comptes.length > 1 ? "s" : ""} : {g.comptes.join(", ")}
                     </div>
-                    {x2Autorise && (
+                    {x2Autorise && libresX2(g.comptes).length > 0 && (
                       <label className="mt-1 flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-fg">
                         <input
                           type="checkbox"
@@ -180,7 +185,10 @@ export function RepartitionEquipe({
                           aria-label={`Poser aussi le x2 de ${libelleMois(moisDe(date))} sur ${g.player}`}
                           className="h-5 w-5 shrink-0 accent-court-500"
                         />
-                        + x2 de {libelleMois(moisDe(date))} sur {g.comptes.length > 1 ? "ces comptes" : "ce compte"}
+                        + x2 de {libelleMois(moisDe(date))} sur{" "}
+                        {libresX2(g.comptes).length === g.comptes.length
+                          ? g.comptes.length > 1 ? "ces comptes" : "ce compte"
+                          : `${libresX2(g.comptes).join(", ")} (x2 déjà posé sur les autres)`}
                       </label>
                     )}
                   </div>

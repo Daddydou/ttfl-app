@@ -90,7 +90,7 @@ export function PickZoneButton({
               {frDate(date)} — {zoneLabel}
               {comptes.length > 1 ? ` (${comptes.length} comptes)` : ""}. Il sera bloqué 30 jours.
             </p>
-            <CaseX2 date={date} coche={avecX2} onChange={setAvecX2} nbComptes={comptes.length} />
+            <CaseX2 date={date} coche={avecX2} onChange={setAvecX2} nbComptes={comptes.length} comptes={comptes} />
             {erreur && <p className="mt-3 rounded-[10px] bg-out/10 px-3 py-2 text-sm text-out">{erreur}</p>}
             <div className="mt-5 flex gap-3">
               <button

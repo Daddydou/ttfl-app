@@ -4,7 +4,7 @@
 // site au prochain passage, seulement si l'interrupteur x2 est en « réel » pour ce compte. Rien n'est calculé ici.
 import type { createClient } from "@/lib/supabase/server";
 import { normaliserNom } from "@/lib/planning";
-import { libelleMois, moisDe, validerDemandeX2, type LigneX2 } from "@/lib/x2";
+import { libelleMois, moisDe, validerDemandeX2, x2DejaPose, type LigneControleX2, type LigneX2 } from "@/lib/x2";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -33,7 +33,7 @@ export function verifierX2(args: {
   date: string;
   aujourdhui: string;
   affectations: AffectationX2[];
-  lignes: Pick<LigneX2, "compte" | "mois" | "player" | "statut">[];
+  lignes: LigneControleX2[];
 }): string | null {
   const { date, aujourdhui, affectations, lignes } = args;
   const plusieurs = new Set(affectations.map((a) => a.compte)).size > 1;
@@ -42,6 +42,33 @@ export function verifierX2(args: {
     if (refus) return plusieurs ? `x2 impossible pour le compte ${a.compte} : ${refus}` : refus;
   }
   return null;
+}
+
+/**
+ * Comptes dont le x2 du mois est DÉJÀ posé sur le site : ils sont mis de côté (le pick, lui, est enregistré) au lieu de
+ * faire échouer toute une répartition. Renvoie les affectations gardées et les comptes écartés (avec la date du x2).
+ */
+export function separerX2DejaPoses(
+  affectations: AffectationX2[],
+  lignes: LigneControleX2[],
+  date: string,
+): { gardees: AffectationX2[]; ecartes: { compte: string; date: string }[] } {
+  const mois = moisDe(date);
+  const gardees: AffectationX2[] = [];
+  const ecartes: { compte: string; date: string }[] = [];
+  for (const a of affectations) {
+    const d = x2DejaPose(lignes, a.compte, mois);
+    if (d) ecartes.push({ compte: a.compte, date: d });
+    else gardees.push(a);
+  }
+  return { gardees, ecartes };
+}
+
+/** Phrase pour les comptes écartés (x2 du mois déjà posé). */
+export function messageEcartes(ecartes: { compte: string; date: string }[]): string {
+  if (ecartes.length === 0) return "";
+  const parts = ecartes.map((e) => `${e.compte} (le ${e.date.slice(8, 10)}/${e.date.slice(5, 7)})`);
+  return `x2 non posé, déjà utilisé ce mois-ci : ${parts.join(", ")}.`;
 }
 
 /** Écrit (ou déplace) le x2 du mois pour chaque compte, puis dit en clair ce qui va se passer. */

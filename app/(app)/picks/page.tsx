@@ -16,6 +16,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { RevelerBouton } from "@/components/RevelerBouton";
 import { construireCarteX2, lireLignesX2, x2Pour, type CarteX2, type EtatBadgeX2 } from "@/lib/x2-affichage";
 import { BadgeX2 } from "@/components/BadgeX2";
+import { lireX2Utilises } from "@/lib/x2-utilises";
+import { X2UtilisesProvider } from "@/components/X2UtilisesContext";
 import { BadgeQuestionable } from "@/components/BadgeQuestionable";
 import { Visage } from "@/components/Visage";
 import { chargerSecret, heureCloture, masquerLignes, soireeSecrete } from "@/lib/secret";
@@ -214,9 +216,13 @@ export default async function PicksPage({
   const vue: ParamsPicks["vue"] = mode === "regular" && vueParam !== "historique" ? "planning" : "historique";
 
   if (vue === "planning") {
-    const data = await chargerPlanning(supabase, mode, zoneParam, moisParam);
+    const [data, x2Utilises] = await Promise.all([
+      chargerPlanning(supabase, mode, zoneParam, moisParam),
+      lireX2Utilises(supabase, aujourdhuiNY()),
+    ]);
     const params: ParamsPicks = { mode, vue, zone: data.zone.id, mois: data.moisCourant };
     return (
+      <X2UtilisesProvider value={x2Utilises}>
       <div className="space-y-4">
         <PageHeader
           titre="Mes picks"
@@ -227,6 +233,7 @@ export default async function PicksPage({
         {mode === "regular" && <Suspense fallback={null}><X2DuMoisBlock /></Suspense>}
         <PlanningVue params={params} data={data} mode={mode} />
       </div>
+      </X2UtilisesProvider>
     );
   }
 

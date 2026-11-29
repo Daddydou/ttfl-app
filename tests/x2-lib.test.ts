@@ -41,9 +41,14 @@ describe("x2 : règles de l'application", () => {
     expect(validerDemandeX2({ ...base, compte: "04", lignes })).toBeNull();
   });
 
-  it("autorise de déplacer le x2 du même mois (même joueur, autre soirée)", () => {
-    const lignes = [ligne({ mois: "2026-12", pick_date: "2026-12-01", player: "Shai Gilgeous-Alexander" })];
+  it("x2 du mois seulement PRÉVU : il peut encore être déplacé (même joueur, autre soirée)", () => {
+    const lignes = [ligne({ mois: "2026-12", pick_date: "2026-12-01", player: "Shai Gilgeous-Alexander", statut: "voulu" })];
     expect(validerDemandeX2({ ...base, lignes })).toBeNull();
+  });
+
+  it("x2 du mois déjà POSÉ : plus aucun x2 ce mois-ci sur ce compte (règle du 29/11/2026)", () => {
+    const lignes = [ligne({ mois: "2026-12", pick_date: "2026-12-01", player: "Shai Gilgeous-Alexander", statut: "pose", date_site: "2026-12-01" })];
+    expect(validerDemandeX2({ ...base, lignes })).toMatch(/déjà posé le 01\/12/);
   });
 
   it("x2Possible : soirée du jour ou à venir, dans la saison du x2 seulement", () => {

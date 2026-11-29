@@ -8,7 +8,7 @@ import { validerAffectations } from "@/lib/repartition";
 import { appliquerBlesses, type StatutBlesse } from "@/lib/blesses";
 import { cleCompacte, cleQuestionable, questionablesDepuis } from "@/lib/questionables";
 import { chargerSecret, refusSecret } from "@/lib/secret";
-import { chargerLignesX2, ecrireX2, verifierX2, type AffectationX2 } from "@/lib/x2-pose";
+import { chargerLignesX2, ecrireX2, messageEcartes, separerX2DejaPoses, verifierX2, type AffectationX2 } from "@/lib/x2-pose";
 import type { LigneX2 } from "@/lib/x2";
 import {
   COMPTE_VALIDE,
@@ -89,10 +89,13 @@ async function controleX2(
   supabase: Awaited<ReturnType<typeof createClient>>,
   pickDate: string,
   affectations: AffectationX2[],
-): Promise<{ erreur: string | null; lignes: LigneX2[] }> {
+): Promise<{ erreur: string | null; lignes: LigneX2[]; gardees: AffectationX2[]; note: string }> {
   const { lignes, erreur } = await chargerLignesX2(supabase);
-  if (erreur) return { erreur, lignes: [] };
-  return { erreur: verifierX2({ date: pickDate, aujourdhui: aujourdhuiNY(), affectations, lignes }), lignes };
+  if (erreur) return { erreur, lignes: [], gardees: [], note: "" };
+  // x2 du mois déjà posé sur un compte : ce compte est écarté (le pick passe quand même), jamais déplacé.
+  const { gardees, ecartes } = separerX2DejaPoses(affectations, lignes, pickDate);
+  const erreurX2 = gardees.length > 0 ? verifierX2({ date: pickDate, aujourdhui: aujourdhuiNY(), affectations: gardees, lignes }) : null;
+  return { erreur: erreurX2, lignes, gardees, note: messageEcartes(ecartes) };
 }
 
 async function poserX2ApresPick(
@@ -330,7 +333,9 @@ export async function pickPlayerComptes(
   if (error) return { ok: false, error: error.message };
   await retirerMarquesAuto(supabase, mode, pickDate, liste);
   await noterGardesQuestionable(supabase, mode, pickDate, liste.map((compte) => ({ compte, joueur })));
-  const messageX2 = x2 ? await poserX2ApresPick(supabase, pickDate, affectationsX2, x2.lignes) : null;
+  const messageX2 = x2
+    ? [x2.gardees.length > 0 ? await poserX2ApresPick(supabase, pickDate, x2.gardees, x2.lignes) : "", x2.note].filter(Boolean).join(" ")
+    : null;
 
   revalidatePath("/");
   revalidatePath("/ce-soir");
@@ -544,7 +549,9 @@ export async function pickRepartition(
     pickDate,
     groupes.flatMap((g) => g.comptes.map((compte) => ({ compte, joueur: g.player.trim() }))),
   );
-  const messageX2 = x2 ? await poserX2ApresPick(supabase, pickDate, affectationsX2, x2.lignes) : null;
+  const messageX2 = x2
+    ? [x2.gardees.length > 0 ? await poserX2ApresPick(supabase, pickDate, x2.gardees, x2.lignes) : "", x2.note].filter(Boolean).join(" ")
+    : null;
 
   revalidatePath("/");
   revalidatePath("/ce-soir");

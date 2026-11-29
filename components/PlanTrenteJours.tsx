@@ -274,7 +274,7 @@ function VerrouManuel({ jour, mode, verrouille, compte }: { jour: JourPlan30; mo
                 : "Poser et valider à la main"}
         </button>
       </div>
-      {!verrouille && jour.joueur && <CaseX2 date={jour.date} coche={avecX2} onChange={setAvecX2} />}
+      {!verrouille && jour.joueur && <CaseX2 date={jour.date} coche={avecX2} onChange={setAvecX2} comptes={[compte]} />}
       {message && <Retour message={message} />}
     </div>
   );

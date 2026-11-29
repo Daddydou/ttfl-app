@@ -12,6 +12,8 @@ import { classerNuit, resultatDuPick, topNuit, type LigneNuit } from "@/lib/reca
 import { PicksValidesCard, type PickCompte } from "@/components/PicksValidesCard";
 import { alerteCookies, alertePcSilencieux, type EtatCookies } from "@/lib/etat-robot";
 import { AlertesPicks } from "@/components/AlertesPicks";
+import { lireX2Utilises } from "@/lib/x2-utilises";
+import { X2UtilisesProvider } from "@/components/X2UtilisesContext";
 import { InstallerApp } from "@/components/InstallerApp";
 import { SauvegardeHorsLigne } from "@/components/SauvegardeHorsLigne";
 import { alertesPicksDuSoir, type AlertePick } from "@/lib/alertes-picks";
@@ -252,7 +254,11 @@ export default async function DashboardPage() {
       <SauvegardeHorsLigne soiree={run?.game_date ?? null} pickDuSoir={pickedPlayer} aVenir={picksValides} />
       <div className="cascade space-y-5">
       <AlertsBanner alerts={alerts} />
-      {run && <AlertesPicks alertes={alertesPicks} mode={run.mode} date={run.game_date} />}
+      {run && alertesPicks.length > 0 && (
+        <X2UtilisesProvider value={await lireX2Utilises(supabase, aujourdhui)}>
+          <AlertesPicks alertes={alertesPicks} mode={run.mode} date={run.game_date} />
+        </X2UtilisesProvider>
+      )}
 
       {/* Bloc 1 — ce soir : chaque compte, la fourchette du compte 01, la fraîcheur, l'accès aux conseillés ---- */}
       <CeSoirCard

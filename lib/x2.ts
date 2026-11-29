@@ -64,13 +64,29 @@ export function x2Possible(date: string, aujourdhui: string): boolean {
   return (MOIS_SAISON as readonly string[]).includes(moisDe(date)) && date >= aujourdhui;
 }
 
+/** Ligne x2 lue pour les contrôles (pick_date / date_site facultatifs : absents des anciens appels). */
+export type LigneControleX2 = Pick<LigneX2, "compte" | "mois" | "player" | "statut"> & Partial<Pick<LigneX2, "pick_date" | "date_site">>;
+
+/** Le x2 de ce mois est-il déjà POSÉ sur le site pour ce compte ? Renvoie la date (AAAA-MM-JJ) ou null. Règle du
+ *  29/11/2026 (demande de Daddy) : une fois le x2 du mois posé, plus aucun autre x2 ce mois-ci sur ce compte. */
+export function x2DejaPose(lignes: LigneControleX2[], compte: string, mois: string): string | null {
+  const l = lignes.find((x) => x.compte === compte && x.mois === mois && x.statut === "pose");
+  if (!l) return null;
+  return String(l.date_site || l.pick_date || `${mois}-01`).slice(0, 10);
+}
+
+/** Message clair quand le x2 du mois est déjà posé. */
+export function messageX2DejaPose(compte: string, dateX2: string): string {
+  return `x2 de ${libelleMois(moisDe(dateX2))} déjà posé le ${dateX2.slice(8, 10)}/${dateX2.slice(5, 7)} sur le compte ${compte} : un seul x2 par mois.`;
+}
+
 /** Vérifie une demande de x2 faite à la main (bouton de l'application). Renvoie un message d'erreur ou null. */
 export function validerDemandeX2(args: {
   compte: string;
   date: string;
   aujourdhui: string;
   joueurDuPick: string | null;
-  lignes: Pick<LigneX2, "compte" | "mois" | "player" | "statut">[];
+  lignes: LigneControleX2[];
 }): string | null {
   const { compte, date, aujourdhui, joueurDuPick, lignes } = args;
   if (!COMPTES_X2.includes(compte)) return "Compte inconnu.";
@@ -78,6 +94,8 @@ export function validerDemandeX2(args: {
   const mois = moisDe(date);
   if (!(MOIS_SAISON as readonly string[]).includes(mois)) return "Pas de x2 en dehors de novembre 2026 → avril 2027.";
   if (date < aujourdhui) return "Cette soirée est passée.";
+  const dejaPose = x2DejaPose(lignes, compte, mois);
+  if (dejaPose) return messageX2DejaPose(compte, dejaPose);
   if (!joueurDuPick) return "Il faut d'abord un pick sur cette soirée : le x2 est lié au joueur.";
   const cle = normaliserNom(joueurDuPick);
   const dejaUtilise = lignes.find(

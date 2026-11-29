@@ -219,7 +219,7 @@ export function NuitPicker({
               })}
             </div>
 
-            <CaseX2 date={date} coche={avecX2} onChange={setAvecX2} nbComptes={comptes.length} />
+            <CaseX2 date={date} coche={avecX2} onChange={setAvecX2} nbComptes={comptes.length} comptes={comptes} />
 
             {erreur && (
               <p className="mt-3 rounded-[10px] bg-out/10 px-3 py-2 text-sm text-out">{erreur}</p>

@@ -109,11 +109,19 @@ describe("x2 posé en même temps que le pick", () => {
     expect(picksEcrits()).toHaveLength(0);
   });
 
-  it("le x2 déjà prévu ce mois-ci est DÉPLACÉ : on garde sa date_site pour que le robot le retire de l'ancienne soirée", async () => {
-    lignesX2 = [{ compte: "03", mois: "2026-12", player: "Autre Joueur", statut: "pose", date_site: "2026-12-02" }];
+  it("le x2 déjà PRÉVU ce mois-ci (pas encore posé) est déplacé sur la nouvelle soirée", async () => {
+    lignesX2 = [{ compte: "03", mois: "2026-12", player: "Autre Joueur", statut: "voulu", date_site: null }];
     const res = await pickPlayerComptes("regular", DATE, "Luka Dončić", ["03"], true);
     expect(res.ok).toBe(true);
-    expect(x2Ecrits()[0].valeur).toEqual([expect.objectContaining({ compte: "03", pick_date: DATE, date_site: "2026-12-02" })]);
+    expect(x2Ecrits()[0].valeur).toEqual([expect.objectContaining({ compte: "03", pick_date: DATE })]);
+  });
+
+  it("le x2 déjà POSÉ ce mois-ci ne bouge plus : le pick est enregistré, le x2 non (règle du 29/11/2026)", async () => {
+    lignesX2 = [{ compte: "03", mois: "2026-12", player: "Autre Joueur", statut: "pose", date_site: "2026-12-02", pick_date: "2026-12-02" }];
+    const res = await pickPlayerComptes("regular", DATE, "Luka Dončić", ["03"], true);
+    expect(res.ok).toBe(true);
+    expect(x2Ecrits()).toHaveLength(0);
+    if (res.ok) expect(res.message).toMatch(/déjà utilisé ce mois-ci : 03 \(le 02\/12\)/);
   });
 
   it("compte 02 / 13 « Valider à la main » : le x2 suit le pick", async () => {

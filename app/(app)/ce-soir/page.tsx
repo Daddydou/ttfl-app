@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { lireX2Utilises } from "@/lib/x2-utilises";
+import { X2UtilisesProvider } from "@/components/X2UtilisesContext";
 import { Visage } from "@/components/Visage";
 import { FreshnessBanner } from "@/components/FreshnessBanner";
 import { RealtimeRuns } from "@/components/RealtimeRuns";
@@ -102,7 +104,7 @@ export default async function PicksConseillesPage({
 
   const avecPlanEquipe = zone.id === "equipe"; // Plan 30 des comptes 03 à 12 (un plan par compte, écrit par le moteur)
 
-  const [soiree, picksRes, absentsRes, planRes, verrousRes, suiviRes, secret, capturesBrutes, planEquipeRes, lignesX2] = await Promise.all([
+  const [soiree, picksRes, absentsRes, planRes, verrousRes, suiviRes, secret, capturesBrutes, planEquipeRes, lignesX2, x2Utilises] = await Promise.all([
     chargerSoiree(supabase, mode, date),
     supabase
       .from("ttfl_picks")
@@ -138,6 +140,7 @@ export default async function PicksConseillesPage({
       ? supabase.from("ttfl_plan30").select("*").in("compte", zone.comptes).returns<TtflPlan30[]>()
       : Promise.resolve({ data: [] as TtflPlan30[], error: null }),
     lireLignesX2(supabase, aujourdhui),
+    lireX2Utilises(supabase, aujourdhui),
   ]);
   const nowMs = maintenantMs();
   // Pick secret du compte 02 : tout ce qui trahirait son joueur (picks, cycle, plan, verrous, suivi, captures) est
@@ -242,6 +245,7 @@ export default async function PicksConseillesPage({
   );
 
   return (
+    <X2UtilisesProvider value={x2Utilises}>
     <div className="space-y-4">
       <RealtimeRuns />
 
@@ -423,6 +427,7 @@ export default async function PicksConseillesPage({
         les absents n&apos;apparaissent pas.
       </p>
     </div>
+    </X2UtilisesProvider>
   );
 }
 
