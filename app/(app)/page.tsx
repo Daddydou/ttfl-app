@@ -8,6 +8,8 @@ import { RealtimeRuns } from "@/components/RealtimeRuns";
 import { FreshnessBanner } from "@/components/FreshnessBanner";
 import { AlertsBanner, type Alert } from "@/components/AlertsBanner";
 import { RecapNuit } from "@/components/RecapNuit";
+import { TopSoir } from "@/components/TopSoir";
+import { classerSoiree, lignesDeLaSoiree } from "@/lib/top-soir";
 import { classerNuit, resultatDuPick, topNuit, type LigneNuit } from "@/lib/recap-nuit";
 import { PicksValidesCard, type PickCompte } from "@/components/PicksValidesCard";
 import { alerteCookies, alertePcSilencieux, type EtatCookies } from "@/lib/etat-robot";
@@ -281,6 +283,10 @@ export default async function DashboardPage() {
       {/* Bloc 2 — pick secret (révéler) puis les soirées suivantes ---- */}
       <BandeauSecret etat={secret} dates={datesSecretes} discret />
       {/* Recap de la veille : les 30 meilleurs scores TTFL de la nuit (table ttfl_resultats_nuit, remplie par le moteur) */}
+      {/* Top 30 possible de la soiree (sans aucune restriction), au-dessus du recap de la nuit */}
+      <Suspense fallback={<BlockSkeleton />}>
+        <TopSoirBlock mode={mode} aujourdhui={aujourdhui} />
+      </Suspense>
       <Suspense fallback={<BlockSkeleton />}>
         <RecapNuitBlock mode={mode} aujourdhui={aujourdhui} />
       </Suspense>
@@ -346,6 +352,25 @@ async function RecapNuitBlock({ mode, aujourdhui }: { mode: Mode; aujourdhui: st
     />
   );
 }
+// --- Top 30 possible de la soiree (streaming independant) -------------------
+// Soiree du jour (date de New York) ou, a defaut de run (soiree sans pick, pas de match), la prochaine qui en a un.
+async function TopSoirBlock({ mode, aujourdhui }: { mode: Mode; aujourdhui: string }) {
+  const supabase = await createClient();
+  const { data: prochaine } = await supabase
+    .from("ttfl_runs")
+    .select("game_date")
+    .eq("mode", mode)
+    .gte("game_date", aujourdhui)
+    .order("game_date", { ascending: true })
+    .limit(1)
+    .maybeSingle<{ game_date: string }>();
+  if (!prochaine) return null;
+
+  const soiree = await chargerSoiree(supabase, mode, prochaine.game_date);
+  const { source, lignes } = lignesDeLaSoiree(soiree.avance, soiree.soir);
+  return <TopSoir soiree={prochaine.game_date} aujourdhui={aujourdhui} top={classerSoiree(lignes)} source={source} />;
+}
+
 function BlockSkeleton() {
   return (
     <div className="card p-4">
