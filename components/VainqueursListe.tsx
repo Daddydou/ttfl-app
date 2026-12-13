@@ -8,6 +8,7 @@ import { frDate, humanAge } from "@/lib/format";
 import { BlessesMatch, BlessesSansEquipe } from "@/components/BlessesMatch";
 import { FormeEquipe } from "@/components/FormeEquipe";
 import { formeAvant, indexerForme, type ResultatPasse } from "@/lib/forme-equipes";
+import { libelleRang, libelleRangLong, type ClassementConference, type RangConference } from "@/lib/classement-conference";
 import { blessesDuMatch, blessesSansEquipe, derniereMaj, type Blesse, type PicksParJoueur } from "@/lib/blesses";
 import {
   bilanSoiree,
@@ -34,6 +35,7 @@ export function VainqueursListe({
   blesses = [],
   picks = {},
   forme = [],
+  classement = {},
   maintenantMs,
 }: {
   matchs: MatchVainqueur[];
@@ -41,6 +43,7 @@ export function VainqueursListe({
   kt?: PronoKt[];
   blesses?: Blesse[];
   picks?: PicksParJoueur; // comptes qui ont chaque blessé en pick (C1, C2...), déjà filtrés du pick secret
+  classement?: ClassementConference; // rang de chaque équipe dans sa conférence (ESPN), vide si indisponible
   forme?: ResultatPasse[]; // matchs récents terminés (toutes équipes) : sert aux pastilles V/D de chaque équipe
   maintenantMs: number;
 }) {
@@ -125,6 +128,7 @@ export function VainqueursListe({
                           nom={nomEquipe(m, cote)}
                           domicile={cote === "dom"}
                           proba={probabilite(m, cote)}
+                          rang={classement[nomEquipe(m, cote)] ?? null}
                           choisie={effectif === cote}
                           gagnante={m.resultat === cote}
                           desactive={ferme || pending}
@@ -165,7 +169,7 @@ export function VainqueursListe({
       <p className="px-1 text-[12px] text-fg-muted">
         Favori = cote la plus basse (médiane des bookmakers, marge retirée). 1 point par bon vainqueur, pronostic possible
         jusqu&apos;au coup d&apos;envoi. Tous les matchs NBA des prochains jours sont listés ; les cotes (et donc le favori) arrivent
-        quand les bookmakers les publient, en général la veille ou le jour même. Tu peux déjà pronostiquer un match sans cote. Les pastilles V / D sous chaque équipe = ses 5 derniers matchs terminés avant celui-ci, le plus récent à droite (survol : adversaire et date). « Validé chez Thomas » = ce que l&apos;API de Game Tracker a enregistré, relu par le moteur à chaque passage. Quand tu changes un choix, l&apos;envoi chez Thomas part dans les 2 à 4 minutes. {dernierReleve ? `Dernier relevé il y a ${humanAge(Math.max(0, Math.round((maintenantMs - Date.parse(dernierReleve)) / 60000)))}.` : ""}
+        quand les bookmakers les publient, en général la veille ou le jour même. Tu peux déjà pronostiquer un match sans cote. À côté du nom : rang dans la conférence (E = Est, O = Ouest, classement officiel ESPN). Les pastilles V / D sous chaque équipe = ses 5 derniers matchs terminés avant celui-ci, le plus récent à droite (survol : adversaire et date). « Validé chez Thomas » = ce que l&apos;API de Game Tracker a enregistré, relu par le moteur à chaque passage. Quand tu changes un choix, l&apos;envoi chez Thomas part dans les 2 à 4 minutes. {dernierReleve ? `Dernier relevé il y a ${humanAge(Math.max(0, Math.round((maintenantMs - Date.parse(dernierReleve)) / 60000)))}.` : ""}
       </p>
       {blesses.length > 0 && (
         <p className="px-1 text-[12px] text-fg-muted">
@@ -233,6 +237,7 @@ function EquipeBouton({
   nom,
   domicile,
   proba,
+  rang = null,
   choisie,
   gagnante,
   desactive,
@@ -241,6 +246,7 @@ function EquipeBouton({
   nom: string;
   domicile: boolean;
   proba: number | null;
+  rang?: RangConference | null;
   choisie: boolean;
   gagnante: boolean;
   desactive: boolean;
@@ -255,7 +261,17 @@ function EquipeBouton({
         choisie ? "bg-court-500/20 ring-2 ring-court-500" : "bg-surface-2 ring-1 ring-line"
       } ${desactive && !choisie ? "opacity-60" : ""}`}
     >
-      <span className="block truncate text-[14px] font-semibold text-fg">{nom}</span>
+      <span className="flex items-baseline justify-between gap-1.5">
+        <span className="truncate text-[14px] font-semibold text-fg">{nom}</span>
+        {rang && (
+          <span
+            title={libelleRangLong(rang)}
+            className={`num shrink-0 text-[11px] font-medium ${choisie ? "text-fg/80" : "text-fg-muted"}`}
+          >
+            {libelleRang(rang)}
+          </span>
+        )}
+      </span>
       {/* Sur le fond orangé, le gris secondaire tombe à 4:1 : texte principal adouci à la place. */}
       <span className={`flex items-baseline justify-between text-[12px] ${choisie ? "text-fg/80" : "text-fg-muted"}`}>
         <span>{domicile ? "à domicile" : "à l'extérieur"}</span>

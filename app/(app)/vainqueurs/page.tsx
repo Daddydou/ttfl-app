@@ -7,6 +7,7 @@ import { indexerPicks, type Blesse, type PickCompte } from "@/lib/blesses";
 import { chargerSecret, masquerLignes } from "@/lib/secret";
 import type { ChoixVainqueur, MatchVainqueur, PronoKt } from "@/lib/vainqueurs";
 import type { ResultatPasse } from "@/lib/forme-equipes";
+import { chargerClassementConference } from "@/lib/classement-conference";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Vainqueurs — TTFL" };
@@ -19,7 +20,7 @@ export default async function VainqueursPage() {
 
   // Les deux lectures sont indépendantes : en parallèle. `passes` = matchs terminés des 30 derniers jours (toutes équipes)
   // pour les pastilles de forme ; en cas d'erreur, aucune pastille (jamais d'erreur sur cette page).
-  const [{ data: matchs }, { data: passes }] = await Promise.all([
+  const [{ data: matchs }, { data: passes }, classement] = await Promise.all([
     supabase
       .from("ttfl_vainqueurs_matchs")
       .select(
@@ -35,6 +36,7 @@ export default async function VainqueursPage() {
       .not("resultat", "is", null)
       .order("commence_time")
       .returns<ResultatPasse[]>(),
+    chargerClassementConference(), // ESPN, en cache 10 min ; échec = {} (aucun rang affiché)
   ]);
   const liste = matchs ?? [];
 
@@ -79,7 +81,7 @@ export default async function VainqueursPage() {
   return (
     <div className="space-y-4">
       <PageHeader titre="Vainqueurs" sousTitre="Le favori des bookmakers pour chaque match, avec les blessés" />
-      <VainqueursListe matchs={liste} choix={choix ?? []} kt={kt ?? []} blesses={blesses ?? []} picks={picks} forme={passes ?? []} maintenantMs={maintenantMs()} />
+      <VainqueursListe matchs={liste} choix={choix ?? []} kt={kt ?? []} blesses={blesses ?? []} picks={picks} forme={passes ?? []} classement={classement} maintenantMs={maintenantMs()} />
     </div>
   );
 }
