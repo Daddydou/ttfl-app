@@ -158,3 +158,8 @@ poussé dans Supabase.
 ## Accueil : « Top 30 possible » (08/12/2026)
 - Carte au-dessus du « Top 30 de la nuit » : `components/TopSoir.tsx` (10 visibles + 20 repliés), logique pure `lib/top-soir.ts` (`lignesDeLaSoiree`, `classerSoiree`), bloc `TopSoirBlock` dans `app/(app)/page.tsx` (en `<Suspense>`). Lecture seule des projections du moteur.
 - Mode SANS AUCUNE RESTRICTION (demande de Daddy) : tous les joueurs projetés de la soirée, classés par projection ; cycle de 30 jours, comptes et absents saisis ne retirent personne. Manquent seulement ceux que le moteur ne projette pas (Out, Doubtful, trop peu de matchs). Run du soir s'il existe, sinon run « à l'avance » (alors « blessures pas encore vérifiées »). Soirée du jour (New York) ou, sans run (soirée sans pick), la prochaine qui en a un. Pastille « Q » pour un Questionable. Tests : `tests/top-soir.test.tsx`.
+
+
+## Vainqueurs : forme des équipes (13/12/2026)
+- Chaque carte de match (onglet Vainqueurs) montre sous les deux équipes leurs 5 derniers matchs TERMINÉS avant ce match, en pastilles V (vert) / D (rouge), le plus récent à droite ; survol = adversaire et date. La lettre double la couleur (lisible sans distinguer vert/rouge), jamais l'accent.
+- Aucune écriture ni calcul de pick : on relit `ttfl_vainqueurs_matchs.resultat` (matchs terminés des 30 derniers jours, requête en parallèle dans `app/(app)/vainqueurs/page.tsx`). Logique pure : `lib/forme-equipes.ts` (`indexerForme`, `formeAvant`, `bilanForme`) ; affichage : `components/FormeEquipe.tsx` ; prop `forme` de `VainqueursListe` (facultative). Tests : `tests/forme-equipes.test.tsx`.

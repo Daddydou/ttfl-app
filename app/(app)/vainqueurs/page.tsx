@@ -6,6 +6,7 @@ import { maintenantMs } from "@/lib/plan30";
 import { indexerPicks, type Blesse, type PickCompte } from "@/lib/blesses";
 import { chargerSecret, masquerLignes } from "@/lib/secret";
 import type { ChoixVainqueur, MatchVainqueur, PronoKt } from "@/lib/vainqueurs";
+import type { ResultatPasse } from "@/lib/forme-equipes";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Vainqueurs — TTFL" };
@@ -16,14 +17,25 @@ export default async function VainqueursPage() {
   // La veille comprise : on garde les matchs de la soirée en cours (finis ou non) avec leur résultat.
   const depuis = ajouterJours(aujourdhuiNY(), -1);
 
-  const { data: matchs } = await supabase
-    .from("ttfl_vainqueurs_matchs")
-    .select(
-      "event_id,game_date,commence_time,equipe_dom,equipe_ext,abbr_dom,abbr_ext,prob_dom,cote_dom,cote_ext,nb_books,favori,serre,releve_le,resultat",
-    )
-    .gte("game_date", depuis)
-    .order("commence_time")
-    .returns<MatchVainqueur[]>();
+  // Les deux lectures sont indépendantes : en parallèle. `passes` = matchs terminés des 30 derniers jours (toutes équipes)
+  // pour les pastilles de forme ; en cas d'erreur, aucune pastille (jamais d'erreur sur cette page).
+  const [{ data: matchs }, { data: passes }] = await Promise.all([
+    supabase
+      .from("ttfl_vainqueurs_matchs")
+      .select(
+        "event_id,game_date,commence_time,equipe_dom,equipe_ext,abbr_dom,abbr_ext,prob_dom,cote_dom,cote_ext,nb_books,favori,serre,releve_le,resultat",
+      )
+      .gte("game_date", depuis)
+      .order("commence_time")
+      .returns<MatchVainqueur[]>(),
+    supabase
+      .from("ttfl_vainqueurs_matchs")
+      .select("commence_time,equipe_dom,equipe_ext,resultat")
+      .gte("game_date", ajouterJours(depuis, -30))
+      .not("resultat", "is", null)
+      .order("commence_time")
+      .returns<ResultatPasse[]>(),
+  ]);
   const liste = matchs ?? [];
 
   const { data: choix } = liste.length
@@ -67,7 +79,7 @@ export default async function VainqueursPage() {
   return (
     <div className="space-y-4">
       <PageHeader titre="Vainqueurs" sousTitre="Le favori des bookmakers pour chaque match, avec les blessés" />
-      <VainqueursListe matchs={liste} choix={choix ?? []} kt={kt ?? []} blesses={blesses ?? []} picks={picks} maintenantMs={maintenantMs()} />
+      <VainqueursListe matchs={liste} choix={choix ?? []} kt={kt ?? []} blesses={blesses ?? []} picks={picks} forme={passes ?? []} maintenantMs={maintenantMs()} />
     </div>
   );
 }
