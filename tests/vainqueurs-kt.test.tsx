@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { bilanSoiree, etatKt, type ChoixVainqueur, type MatchVainqueur, type PronoKt } from "@/lib/vainqueurs";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -44,6 +44,10 @@ describe("pronos chez Thomas", () => {
         maintenantMs={MAINTENANT}
       />,
     );
+    // Refonte du 20/12/2026 : d'abord les seuls matchs « à regarder » (b : différent, c : rien chez Thomas).
+    expect(screen.getByText(/2 matchs à regarder/)).toBeInTheDocument();
+    expect(screen.queryByText(/Validé chez Thomas : Boston Celtics/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tout voir (4)" }));
     expect(screen.getByText(/Validé chez Thomas : Boston Celtics/)).toBeInTheDocument();
     expect(screen.getByText(/Chez Thomas : New York Knicks \(différent de ton choix : Boston Celtics\)/)).toBeInTheDocument();
     expect(screen.getByText(/Rien de posé chez Thomas/)).toBeInTheDocument();

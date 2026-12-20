@@ -11,6 +11,7 @@ import { formeAvant, indexerForme, type ResultatPasse } from "@/lib/forme-equipe
 import { libelleRang, libelleRangLong, type ClassementConference, type RangConference } from "@/lib/classement-conference";
 import { blessesDuMatch, blessesSansEquipe, derniereMaj, type Blesse, type PicksParJoueur } from "@/lib/blesses";
 import {
+  aRegarder,
   bilanSoiree,
   choixEffectif,
   commence,
@@ -53,7 +54,11 @@ export function VainqueursListe({
   const parMatch = new Map(choix.map((c) => [c.event_id, c]));
   const parMatchKt = new Map(kt.map((k) => [k.event_id, k]));
   const indexForme = indexerForme(forme);
-  const soirees = parSoiree(matchs);
+  const [toutVoir, setToutVoir] = useState(false);
+  const regarder = (m: MatchVainqueur) => aRegarder(m, parMatch.get(m.event_id), parMatchKt.get(m.event_id), maintenantMs);
+  const nbARegarder = matchs.filter(regarder).length;
+  const filtre = !toutVoir && nbARegarder > 0;
+  const soirees = parSoiree(filtre ? matchs.filter(regarder) : matchs);
   const dernierReleve = matchs.map((m) => m.releve_le).filter((x): x is string => !!x).sort().pop() ?? null;
 
   function agir(fn: () => Promise<{ ok: true } | { ok: false; error: string }>) {
@@ -79,6 +84,19 @@ export function VainqueursListe({
   return (
     <div className="space-y-4">
       {erreur && <p className="rounded-[10px] bg-out/10 px-3 py-2 text-[13px] text-out">{erreur}</p>}
+      {/* Refonte du 20/12/2026 : d'abord les seuls matchs où une décision compte (serrés, sans choix, pas encore chez Thomas). */}
+      <div className="flex items-center justify-between gap-3 px-1">
+        <p className="text-[13px] text-fg-muted">
+          {nbARegarder > 0
+            ? `${nbARegarder} match${nbARegarder > 1 ? "s" : ""} à regarder (serré, sans choix ou pas encore chez Thomas)`
+            : "Rien à regarder : tous les choix sont faits et envoyés chez Thomas."}
+        </p>
+        {nbARegarder > 0 && (
+          <button className="btn btn-plain btn-sm shrink-0" onClick={() => setToutVoir((v) => !v)}>
+            {toutVoir ? "À regarder" : `Tout voir (${matchs.length})`}
+          </button>
+        )}
+      </div>
       {soirees.map((s) => {
         const b = bilanSoiree(s.matchs, parMatch, parMatchKt);
         return (

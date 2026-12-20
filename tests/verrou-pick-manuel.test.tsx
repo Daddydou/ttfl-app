@@ -54,21 +54,12 @@ describe("Pick manuel validé (compte 02)", () => {
     expect(screen.queryByRole("button", { name: /valider à la main/i })).not.toBeInTheDocument();
   });
 
-  it("pick posé non verrouillé : « Valider à la main » verrouille le joueur du soir", async () => {
-    verrouiller.mockResolvedValue({ ok: true, message: "Joueur 1 validé à la main." });
+  // Refonte du 20/12/2026 : « Valider à la main » (jamais utilisé) est masqué ; seul « Déverrouiller » reste visible
+  // quand un verrou existe déjà.
+  it("pick posé non verrouillé : plus de bouton « Valider à la main » (masqué depuis la refonte)", () => {
     rendre("02", { statut: "valide" });
-    expect(screen.getByText("Pick remplaçable par le robot")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Valider à la main" }));
-    await waitFor(() => expect(verrouiller).toHaveBeenCalledWith("regular", "2026-10-20", "Joueur 1", "02", false));
-    expect(await screen.findByText("Joueur 1 validé à la main.")).toBeInTheDocument();
-    expect(refresh).toHaveBeenCalled();
-  });
-
-  it("joueur du plan pas encore posé : « Poser et valider à la main »", async () => {
-    verrouiller.mockResolvedValue({ ok: true });
-    rendre("02", { statut: "plan" });
-    fireEvent.click(screen.getByRole("button", { name: "Poser et valider à la main" }));
-    await waitFor(() => expect(verrouiller).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("Pick remplaçable par le robot")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /valider à la main/i })).not.toBeInTheDocument();
   });
 
   it("verrou actif sur le joueur posé : affiché, et « Déverrouiller » retire le verrou", async () => {
@@ -82,16 +73,9 @@ describe("Pick manuel validé (compte 02)", () => {
     expect(verrouiller).not.toHaveBeenCalled();
   });
 
-  it("le verrou ne vaut que pour le joueur verrouillé : un autre joueur posé = pas verrouillé", () => {
+  it("le verrou ne vaut que pour le joueur verrouillé : un autre joueur posé = rien d'affiché", () => {
     rendre("02", { statut: "valide", joueur: "Autre Joueur" }, { "2026-10-20": "Joueur 1" });
-    expect(screen.getByText("Pick remplaçable par le robot")).toBeInTheDocument();
-  });
-
-  it("une erreur du serveur (cycle de 30 jours) est affichée et rien n'est rafraîchi", async () => {
-    verrouiller.mockResolvedValue({ ok: false, error: "Joueur 1 est déjà pické à 30 jours ou moins sur le(s) compte(s) 02." });
-    rendre("02", { statut: "plan" });
-    fireEvent.click(screen.getByRole("button", { name: "Poser et valider à la main" }));
-    expect(await screen.findByText(/déjà pické à 30 jours/)).toBeInTheDocument();
-    expect(refresh).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Déverrouiller" })).not.toBeInTheDocument();
+    expect(verrouiller).not.toHaveBeenCalled();
   });
 });

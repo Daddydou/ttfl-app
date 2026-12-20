@@ -11,7 +11,7 @@ import { RecapNuit } from "@/components/RecapNuit";
 import { TopSoir } from "@/components/TopSoir";
 import { classerSoiree, lignesDeLaSoiree } from "@/lib/top-soir";
 import { classerNuit, resultatDuPick, topNuit, type LigneNuit } from "@/lib/recap-nuit";
-import { PicksValidesCard, type PickCompte } from "@/components/PicksValidesCard";
+import type { PickCompte } from "@/components/PicksValidesCard";
 import { alerteCookies, alertePcSilencieux, type EtatCookies } from "@/lib/etat-robot";
 import { AlertesPicks } from "@/components/AlertesPicks";
 import { lireX2Utilises } from "@/lib/x2-utilises";
@@ -33,6 +33,16 @@ import { chargerCaptures } from "@/lib/captures";
 import { ageMs, nb, todayISO } from "@/lib/format";
 import type { Mode, TtflRun } from "@/lib/types";
 import { COMPTES_CE_SOIR, comptesPosesSurTtfl, hrefConseilles, type EnvoiSoir } from "@/lib/ce-soir-comptes";
+import Link from "next/link";
+import { BandeauEtat } from "@/components/accueil/BandeauEtat";
+import { ATraiterCard } from "@/components/accueil/ATraiterCard";
+import { Carte01 } from "@/components/accueil/Carte01";
+import { chargerAgenda } from "@/lib/agenda-data";
+import { datesDepuis } from "@/lib/agenda";
+import { aTraiter } from "@/lib/a-traiter";
+import { comparer01, type Pick01 } from "@/lib/aide-01";
+import { construireConseilles } from "@/lib/conseilles";
+import type { LigneSuivi } from "@/lib/suivi-formules";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +51,7 @@ function saisonDe(iso: string): string {
   const an = Number(iso.slice(5, 7)) >= 9 ? Number(iso.slice(0, 4)) : Number(iso.slice(0, 4)) - 1;
   return `${an}-${String(an + 1).slice(2)}`;
 }
-export const metadata = { title: "Accueil — TTFL" };
+export const metadata = { title: "Aujourd'hui — TTFL" };
 
 // LECTURE SEULE : cette page ne calcule ni score ni projection. En tête, la carte « Ce soir » (les 13 comptes, une ligne chacun : pick, vert quand le site TTFL l'a confirmé,
 // pastille ×2, fraîcheur, fourchette du moteur) ; dessous, le top 30 de la nuit, les soirées suivantes et les alertes.
@@ -92,7 +102,7 @@ export default async function DashboardPage() {
         ])
       : null;
 
-  const [pickRes, aVenirRes, secret, capturesBrutes, lignesX2, envoisRes] = await Promise.all([
+  const [pickRes, aVenirRes, secret, capturesBrutes, lignesX2, envoisRes, agenda, x2Utilises, passageRes, suiviRes, picks01Res] = await Promise.all([
     run
       ? supabase
           .from("ttfl_picks")
@@ -120,6 +130,31 @@ export default async function DashboardPage() {
       .eq("mode", mode)
       .eq("pick_date", aujourdhui)
       .returns<EnvoiSoir[]>(),
+    // Refonte du 20/12/2026 : les 4 prochaines soirées de l'Agenda (boîte « À traiter »), les x2 du mois, le pouls du
+    // moteur, et de quoi comparer les choix du compte 01 aux formules du Plan 30.
+    chargerAgenda(supabase, { mode, aujourdhui, dates: datesDepuis(aujourdhui, 4) }),
+    lireX2Utilises(supabase, aujourdhui),
+    supabase
+      .from("ttfl_moteur_passages")
+      .select("fin_le,code")
+      .not("fin_le", "is", null)
+      .order("fin_le", { ascending: false })
+      .limit(1)
+      .maybeSingle<{ fin_le: string; code: number | null }>(),
+    supabase
+      .from("ttfl_plan30_suivi")
+      .select("profil,pick_date,joueur,projection,score_reel")
+      .lt("pick_date", aujourdhui)
+      .limit(1000)
+      .returns<LigneSuivi[]>(),
+    supabase
+      .from("ttfl_picks")
+      .select("pick_date,player,score")
+      .eq("mode", "regular")
+      .eq("compte", COMPTE_REF)
+      .lt("pick_date", aujourdhui)
+      .limit(400)
+      .returns<Pick01[]>(),
   ]);
   const maintenantMs = heureServeur();
   // Pick secret du compte 02 : ses picks, captures et alertes des soirées pas encore closes sont retirés (lib/secret.ts).
@@ -134,7 +169,6 @@ export default async function DashboardPage() {
   const x2 = construireCarteX2(lignesX2, { etat: secret, aujourdhui, maintenantMs }); // bonus ×2 (badge à côté du joueur)
   const tousPicks = picksAVenir(masquerLignes(aVenirRes.data ?? [], secret, aujourdhui, maintenantMs), aujourdhui);
   const picksValides = tousPicks.filter((p) => p.compte === COMPTE_REF); // compte 1 : alertes et photo hors-ligne
-  const picksAutres = tousPicks.filter((p) => p.compte !== COMPTE_REF);
 
   const runIsToday = run?.game_date === today;
 
@@ -154,14 +188,7 @@ export default async function DashboardPage() {
       alerts.push({
         id: "stale-calcul",
         tone: "danger",
-        message: `Dernier calcul il y a ${Math.floor(ageHours)} h : le moteur n'a rien publié depuis. Regarde Plus > Admin > Santé des tâches.`,
-      });
-    }
-    if (!pickedPlayer) {
-      alerts.push({
-        id: "pick-not-validated",
-        tone: "warn",
-        message: "Pick du soir non encore validé.",
+        message: `Dernier calcul il y a ${Math.floor(ageHours)} h : le moteur n'a rien publié depuis. Regarde Plus > Système > Santé des tâches.`,
       });
     }
   }
@@ -176,12 +203,22 @@ export default async function DashboardPage() {
   // --- Alertes avant matchs : picks de ce soir devenus Out / incertains, comptes sans pick, remplaçant proposé.
   let alertesPicks: AlertePick[] = [];
   let projectionC1: number | null = null; // projection du moteur pour le pick du compte 01 ce soir (carte « Ce soir »)
+  let meilleur01: { joueur: string; projection: number | null } | null = null; // n°1 des conseillés du compte 01 ce soir
   if (run && alertesData) {
     const [soiree, voisinsRes, absentsRes] = await alertesData;
     if (run.game_date === aujourdhui) {
       const c1 = tousPicks.find((p) => p.pick_date === aujourdhui && p.compte === COMPTE_REF)?.player;
       const ligne = c1 ? fusionnerSoiree(soiree.avance, soiree.soir).find((l) => normaliserNom(l.player) === normaliserNom(c1)) : null;
       projectionC1 = ligne?.projection ?? null;
+      const top = construireConseilles({
+        lignes: fusionnerSoiree(soiree.avance, soiree.soir),
+        comptes: [COMPTE_REF],
+        picks: voisinsRes.data ?? [],
+        absents: absentsRes.data ?? [],
+        date: aujourdhui,
+        n: 1,
+      }).conseilles[0];
+      meilleur01 = top ? { joueur: top.player, projection: top.projection } : null;
     }
     const voisins = masquerLignes(voisinsRes.data ?? [], secret, aujourdhui, maintenantMs);
     // Ce soir encore secret : aucune alerte pour le compte secret (« sans pick » serait faux, « Out » trahirait le joueur).
@@ -231,6 +268,11 @@ export default async function DashboardPage() {
     };
   };
   const equipePosees = COMPTES_EQUIPE.filter((c) => joueurDuSoir(c)).length;
+  const lignesCeSoir = COMPTES_CE_SOIR.map(ligneCeSoir);
+  const visiblesCeSoir = lignesCeSoir.filter((l) => !l.secret);
+  const items = aTraiter({ cases: agenda.cases, aujourdhui, x2Utilises });
+  const rienATraiter = alerts.length === 0 && alertesPicks.length === 0 && items.length === 0;
+  const saison01 = mode === "regular" ? comparer01(suiviRes.data ?? [], picks01Res.data ?? [], aujourdhui) : null;
   const titreDate = new Date(`${aujourdhui}T00:00:00Z`).toLocaleDateString("fr-FR", {
     weekday: "short",
     day: "numeric",
@@ -255,18 +297,46 @@ export default async function DashboardPage() {
       <RealtimeRuns />
       <SauvegardeHorsLigne soiree={run?.game_date ?? null} pickDuSoir={pickedPlayer} aVenir={picksValides} />
       <div className="cascade space-y-5">
-      <AlertsBanner alerts={alerts} />
-      {run && alertesPicks.length > 0 && (
-        <X2UtilisesProvider value={await lireX2Utilises(supabase, aujourdhui)}>
-          <AlertesPicks alertes={alertesPicks} mode={run.mode} date={run.game_date} />
-        </X2UtilisesProvider>
+      {/* Refonte du 20/12/2026 : « tout est-il posé ? », puis « y a-t-il quelque chose à faire ? » */}
+      <BandeauEtat
+        poses={visiblesCeSoir.filter((l) => l.pose).length}
+        total={visiblesCeSoir.length}
+        secret={lignesCeSoir.some((l) => l.secret)}
+        matchCeSoir={run?.game_date === aujourdhui}
+        cloture={secret.lignes[aujourdhui]?.cloture ?? null}
+        moteur={{ finLe: passageRes.data?.fin_le ?? null, enEchec: (passageRes.data?.code ?? 0) !== 0 }}
+        maintenantMs={maintenantMs}
+      />
+      <ATraiterCard
+        items={items}
+        rien={rienATraiter}
+        enTete={
+          <>
+            <AlertsBanner alerts={alerts} />
+            {run && alertesPicks.length > 0 && (
+              <X2UtilisesProvider value={x2Utilises}>
+                <AlertesPicks alertes={alertesPicks} mode={run.mode} date={run.game_date} />
+              </X2UtilisesProvider>
+            )}
+          </>
+        }
+      />
+      {run?.game_date === aujourdhui && mode === "regular" && (
+        <Carte01
+          date={aujourdhui}
+          joueur={joueurDuSoir(COMPTE_REF)}
+          projection={projectionC1}
+          x2={x2Pour(x2, COMPTE_REF, aujourdhui, joueurDuSoir(COMPTE_REF))}
+          meilleur={meilleur01}
+          saison={saison01}
+        />
       )}
 
       {/* Bloc 1 — ce soir : chaque compte, la fourchette du compte 01, la fraîcheur, l'accès aux conseillés ---- */}
       <CeSoirCard
         titreDate={titreDate}
         date={aujourdhui}
-        lignes={COMPTES_CE_SOIR.map(ligneCeSoir)}
+        lignes={lignesCeSoir}
         cloture={secret.lignes[aujourdhui]?.cloture ?? null}
         projection={mode === "regular" ? projectionC1 : null}
         fraicheur={
@@ -291,18 +361,14 @@ export default async function DashboardPage() {
         <RecapNuitBlock mode={mode} aujourdhui={aujourdhui} />
       </Suspense>
 
-      <PicksValidesCard
-        titre="Prochains soirs"
-        picks={picksValides.filter((p) => p.pick_date > aujourdhui)}
-        autres={picksAutres.filter((p) => p.pick_date > aujourdhui)}
-        aujourdhui={aujourdhui}
-        captures={captures}
-        x2={x2}
-        datesSecretes={datesSecretes}
-      />
+      {/* Les soirées suivantes : l'Agenda (13 comptes × 14 soirées) remplace l'ancienne carte « Prochains soirs ». */}
+      <Link href="/agenda" className="btn btn-secondary w-full">
+        Voir l&apos;agenda des prochains soirs
+      </Link>
 
       <InstallerApp />
-
+
+
       </div>
     </div>
   );

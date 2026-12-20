@@ -8,6 +8,7 @@ import { chargerSecret, masquerLignes } from "@/lib/secret";
 import type { ChoixVainqueur, MatchVainqueur, PronoKt } from "@/lib/vainqueurs";
 import type { ResultatPasse } from "@/lib/forme-equipes";
 import { chargerClassementConference } from "@/lib/classement-conference";
+import { Aide } from "@/components/ui/Aide";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Vainqueurs — TTFL" };
@@ -20,7 +21,7 @@ export default async function VainqueursPage() {
 
   // Les deux lectures sont indépendantes : en parallèle. `passes` = matchs terminés des 30 derniers jours (toutes équipes)
   // pour les pastilles de forme ; en cas d'erreur, aucune pastille (jamais d'erreur sur cette page).
-  const [{ data: matchs }, { data: passes }, classement] = await Promise.all([
+  const [{ data: matchs }, { data: passes }, classement, { data: blesses }] = await Promise.all([
     supabase
       .from("ttfl_vainqueurs_matchs")
       .select(
@@ -37,33 +38,25 @@ export default async function VainqueursPage() {
       .order("commence_time")
       .returns<ResultatPasse[]>(),
     chargerClassementConference(), // ESPN, en cache 10 min ; échec = {} (aucun rang affiché)
+    // Blessés (Out / Doubtful) de ce soir et de demain, écrits par le moteur : affichés dans une liste déroulante de chaque
+    // match. Table absente ou vide : aucun blessé affiché, jamais d'erreur sur cette page.
+    supabase
+      .from("ttfl_blesses")
+      .select("game_date,joueur,joueur_norm,equipe_abbr,equipe,statut,statut_brut,motif,retour_prevu,source,maj_le")
+      .gte("game_date", depuis)
+      .returns<Blesse[]>(),
   ]);
   const liste = matchs ?? [];
 
-  const { data: choix } = liste.length
-    ? await supabase
-        .from("ttfl_vainqueurs_choix")
-        .select("event_id,choix,source,maj_le")
-        .in("event_id", liste.map((m) => m.event_id))
-        .returns<ChoixVainqueur[]>()
-    : { data: [] as ChoixVainqueur[] };
-
-  // Ce qui est enregistré chez Thomas (relu par le PC). Table absente ou vide : on n'affiche simplement rien.
-  const { data: kt } = liste.length
-    ? await supabase
-        .from("ttfl_vainqueurs_kt")
-        .select("event_id,cote,statut,maj_le")
-        .in("event_id", liste.map((m) => m.event_id))
-        .returns<PronoKt[]>()
-    : { data: [] as PronoKt[] };
-
-  // Blessés (Out / Doubtful) de ce soir et de demain, écrits par le moteur : affichés dans une liste déroulante de chaque
-  // match. Table absente ou vide : aucun blessé affiché, jamais d'erreur sur cette page.
-  const { data: blesses } = await supabase
-    .from("ttfl_blesses")
-    .select("game_date,joueur,joueur_norm,equipe_abbr,equipe,statut,statut_brut,motif,retour_prevu,source,maj_le")
-    .gte("game_date", depuis)
-    .returns<Blesse[]>();
+  // Choix enregistrés et ce qui est chez Thomas (relu par le moteur) : les deux en même temps (rapidité, 20/12/2026).
+  // Table absente ou vide : on n'affiche simplement rien.
+  const ids = liste.map((m) => m.event_id);
+  const [{ data: choix }, { data: kt }] = ids.length
+    ? await Promise.all([
+        supabase.from("ttfl_vainqueurs_choix").select("event_id,choix,source,maj_le").in("event_id", ids).returns<ChoixVainqueur[]>(),
+        supabase.from("ttfl_vainqueurs_kt").select("event_id,cote,statut,maj_le").in("event_id", ids).returns<PronoKt[]>(),
+      ])
+    : [{ data: [] as ChoixVainqueur[] }, { data: [] as PronoKt[] }];
 
   // Les picks de mes comptes sur ces soirées : affichés (C1, C2...) à côté des joueurs blessés. Pick secret du compte 02 :
   // sa ligne est retirée tant que la soirée n'est ni close ni révélée (sinon son étiquette trahirait son joueur).
@@ -80,7 +73,7 @@ export default async function VainqueursPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader titre="Vainqueurs" sousTitre="Le favori des bookmakers pour chaque match, avec les blessés" />
+      <PageHeader titre="Vainqueurs" sousTitre="Le favori des bookmakers pour chaque match, avec les blessés" action={<Aide fiche="vainqueurs" />} />
       <VainqueursListe matchs={liste} choix={choix ?? []} kt={kt ?? []} blesses={blesses ?? []} picks={picks} forme={passes ?? []} classement={classement} maintenantMs={maintenantMs()} />
     </div>
   );

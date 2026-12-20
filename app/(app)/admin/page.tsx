@@ -10,9 +10,10 @@ import { Sante } from "@/components/admin/Sante";
 import { etatSante, type LigneEtat } from "@/lib/sante";
 import { lireModeCloud } from "@/lib/cloud";
 import { chargerSecret } from "@/lib/secret";
+import { Aide } from "@/components/ui/Aide";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Admin — TTFL" };
+export const metadata = { title: "Système — TTFL" };
 
 const PILULES = {
   en_ligne: { classe: "bg-avail/10 text-avail", titre: "PC en ligne" },
@@ -60,14 +61,17 @@ export default async function AdminPage() {
     : PILULES[etat];
   const enCours = (commandesRes.data ?? []).length;
 
-  const rubriques: { href: string; titre: string; detail: string; icone: NomIcone }[] = [
+  // Refonte du 20/12/2026 : les rubriques vraiment utilisées d'abord (synchro, cookies, x2, secret, envois), le reste
+  // replié dans « Avancé ».
+  type Rubrique = { href: string; titre: string; detail: string; icone: NomIcone; avance?: boolean };
+  const rubriques: Rubrique[] = [
     {
       href: "/admin/actions",
       titre: "Actions",
       detail: enCours > 0 ? `${enCours} en cours · historique des demandes` : "Recalculs, synchronisation · historique",
       icone: "eclair",
     },
-    { href: "/admin/journal", titre: "Journal des actions", detail: "Ce que chaque action a provoqué", icone: "livre" },
+    { href: "/admin/cookies", titre: "Cookies TTFL", detail: "Âge des connexions et renouvellement", icone: "sortie" },
     { href: "/admin/envois", titre: "Journal d'envoi", detail: "Statut des picks envoyés sur TTFL, par compte", icone: "picks" },
     {
       href: "/admin/secret",
@@ -76,18 +80,37 @@ export default async function AdminPage() {
       icone: "cadenas",
     },
     { href: "/admin/x2", titre: "x2 (bonus ×2)", detail: "Réglage, x2 de la saison, pose et retrait", icone: "eclair" },
-    { href: "/admin/cloud", titre: "Moteur dans le cloud", detail: "Essai à blanc, cloud en charge ou PC", icone: "reglages" },
-    { href: "/admin/masse", titre: "Picks en masse", detail: "Importer, copier ou supprimer des picks", icone: "plus" },
-    { href: "/admin/notifications", titre: "Notifications", detail: "Alertes sur ce téléphone", icone: "cloche" },
-    { href: "/admin/cookies", titre: "Cookies TTFL", detail: "Âge des connexions et renouvellement", icone: "sortie" },
+    { href: "/admin/journal", titre: "Journal des actions", detail: "Ce que chaque action a provoqué", icone: "livre", avance: true },
+    { href: "/admin/cloud", titre: "Moteur dans le cloud", detail: "Essai à blanc, cloud en charge ou PC", icone: "reglages", avance: true },
+    { href: "/admin/masse", titre: "Picks en masse", detail: "Importer, copier ou supprimer des picks", icone: "plus", avance: true },
+    { href: "/admin/notifications", titre: "Notifications", detail: "Alertes sur ce téléphone", icone: "cloche", avance: true },
   ];
+  const liste = (rs: Rubrique[]) => (
+    <ul className="card overflow-hidden">
+      {rs.map((r) => (
+        <li key={r.href} className="list-row !p-0">
+          <Link href={r.href} className="flex w-full items-center gap-3 px-4 py-3 active:bg-fill/60">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-fill text-fg">
+              <Icon name={r.icone} size={18} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[17px] text-fg">{r.titre}</span>
+              <span className="block truncate text-[13px] text-fg-muted">{r.detail}</span>
+            </span>
+            <Icon name="chevron" size={16} className="shrink-0 text-fg-faint" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <div className="space-y-5">
       <PageHeader
-        titre="Admin"
+        titre="Système"
         sousTitre="Surveillance du moteur et actions à distance."
         retour={{ href: "/plus", libelle: "Plus" }}
+        action={<Aide fiche="sante" />}
       />
 
       <section className={`rounded-[20px] px-4 py-3.5 ${pilule.classe}`}>
@@ -107,25 +130,17 @@ export default async function AdminPage() {
 
       <section aria-labelledby="titre-rubriques">
         <h2 id="titre-rubriques" className="section-label mb-2">
-          Rubriques
+          Au quotidien
         </h2>
-        <ul className="card overflow-hidden">
-          {rubriques.map((r) => (
-            <li key={r.href} className="list-row !p-0">
-              <Link href={r.href} className="flex w-full items-center gap-3 px-4 py-3 active:bg-fill/60">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-fill text-fg">
-                  <Icon name={r.icone} size={18} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[17px] text-fg">{r.titre}</span>
-                  <span className="block truncate text-[13px] text-fg-muted">{r.detail}</span>
-                </span>
-                <Icon name="chevron" size={16} className="shrink-0 text-fg-faint" />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {liste(rubriques.filter((r) => !r.avance))}
       </section>
+
+      <details className="group">
+        <summary className="section-label mb-2 cursor-pointer list-none">
+          Avancé <span className="text-fg-faint group-open:hidden">(journal, cloud, picks en masse, notifications)</span>
+        </summary>
+        {liste(rubriques.filter((r) => r.avance))}
+      </details>
     </div>
   );
 }

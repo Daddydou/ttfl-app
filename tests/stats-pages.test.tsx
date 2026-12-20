@@ -87,9 +87,11 @@ describe("sous-pages Stats", () => {
     expect(screen.getByText(/Pas encore de calcul du moteur/)).toBeInTheDocument();
   });
 
-  it("Menu : une pastille par sous-page, l'aperçu est la page courante", () => {
+  it("Menu : 3 familles, puis les pages de la famille ouverte ; l'aperçu est la page courante", () => {
     render(<StatsNav />);
-    expect(screen.getAllByRole("link")).toHaveLength(8);
+    // 3 familles + 4 pages de « Mes résultats »
+    expect(screen.getAllByRole("link")).toHaveLength(7);
+    expect(screen.getByRole("link", { name: "Mes résultats" })).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("link", { name: "Aperçu" })).toHaveAttribute("aria-current", "page");
   });
 });

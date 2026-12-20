@@ -236,6 +236,10 @@ function Retour({ message }: { message: { ok: boolean; texte: string } }) {
 }
 
 const COMPTES_AUTO = ["02", "13"]; // les comptes gérés par le robot (pick automatique + contrôle de 23h30)
+// Refonte du 20/12/2026 : « Valider à la main » n'a jamais servi en deux mois (table ttfl_verrous_pick vide). Masqué ;
+// il ne réapparaît que pour DÉVERROUILLER un pick déjà verrouillé. Rien n'est supprimé (table, actions et moteur
+// inchangés) : remettre `true` pour le retrouver.
+const VERROU_MANUEL_VISIBLE = false;
 
 // « Pick manuel validé » : tant que le joueur posé ce soir-là est celui-ci, le pick automatique ne le remplace pas par
 // un autre n°1. Depuis le 2026-10-17 il est tout de même remplacé (pick auto et contrôle de 23h30) s'il devient Out,
@@ -359,7 +363,9 @@ function DetailJour({
 
       {capture && <CaptureVignette capture={capture} />}
 
-      {COMPTES_AUTO.includes(compte) && <VerrouManuel jour={jour} mode={mode} verrouille={verrouille} compte={compte} />}
+      {COMPTES_AUTO.includes(compte) && (VERROU_MANUEL_VISIBLE || verrouille) && (
+        <VerrouManuel jour={jour} mode={mode} verrouille={verrouille} compte={compte} />
+      )}
 
       {jour.alternatives.length > 0 && (
         <div>

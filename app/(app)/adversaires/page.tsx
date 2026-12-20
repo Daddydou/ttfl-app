@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Aide } from "@/components/ui/Aide";
 import { ReprisesAdversaire } from "@/components/ReprisesAdversaire";
 import { fmtRang, scoresParAdversaire, type ScoreSuivi } from "@/lib/adversaires";
 import { reprisesAdversaires } from "@/lib/adversaires-reprises";
@@ -49,6 +50,7 @@ export default async function AdversairesPage() {
         titre="Adversaires"
         sousTitre="Ce que tes adversaires peuvent encore prendre"
         retour={{ href: "/plus", libelle: "Plus" }}
+        action={<Aide fiche="stats" />}
       />
 
       {erreur && (

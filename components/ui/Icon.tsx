@@ -90,6 +90,13 @@ const CHEMINS = {
       <path d="M12 6.5v13" />
     </>
   ),
+  calendrier: (
+    <>
+      <rect x="4" y="5.5" width="16" height="15" rx="2.5" />
+      <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+      <path d="M8 14h2M14 14h2M8 17.5h2" />
+    </>
+  ),
 } as const;
 
 export type NomIcone = keyof typeof CHEMINS;

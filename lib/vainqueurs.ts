@@ -129,3 +129,13 @@ export function bilanSoiree(
   }
   return { nbMatchs: matchs.length, nbSerres, nbManuels, nbJuges, nbBons, nbChezThomas };
 }
+
+// Refonte du 20/12/2026 : un match « à regarder » est un match pas encore commencé où une décision peut compter :
+// match serré, aucun choix, ou ce qui est chez Thomas diffère de notre choix (ou n'y est pas encore).
+export function aRegarder(m: MatchVainqueur, choix: ChoixVainqueur | undefined, kt: PronoKt | undefined, maintenantMs: number): boolean {
+  if (commence(m, maintenantMs) || m.resultat) return false;
+  const effectif = choixEffectif(m, choix);
+  if (!effectif || m.serre) return true;
+  const e = etatKt(effectif, kt);
+  return e === "different" || e === "vide";
+}

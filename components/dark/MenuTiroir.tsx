@@ -24,12 +24,12 @@ import TerrainDessine, { VUES } from "@/components/dark/TerrainDessine";
 type Vignette = { href: string; nom: string; meta: string; vue: string };
 
 const VIGNETTES: Vignette[] = [
-  { href: "/", nom: "Accueil", meta: "Ce soir", vue: VUES.centre },
+  { href: "/", nom: "Aujourd'hui", meta: "Ce soir", vue: VUES.centre },
+  { href: "/agenda", nom: "Agenda", meta: "13 comptes", vue: VUES.troisPoints },
   { href: "/ce-soir", nom: "Conseillés", meta: "Classement", vue: VUES.raquette },
-  { href: "/picks", nom: "Mes picks", meta: "13 comptes", vue: VUES.troisPoints },
-  { href: "/equipe", nom: "Équipe", meta: "Semaine", vue: VUES.lancer },
+  { href: "/picks", nom: "Mes picks", meta: "Saisie", vue: VUES.lancer },
   { href: "/vainqueurs", nom: "Vainqueurs", meta: "Jeu KT", vue: VUES.corner },
-  { href: "/stats", nom: "Stats", meta: "Saison", vue: VUES.entier },
+  { href: "/stats", nom: "Résultats", meta: "Saison", vue: VUES.entier },
 ];
 
 const GROUPES: { cle: string; titre: string; liens: { href: string; label: string }[] }[] = [
@@ -37,7 +37,8 @@ const GROUPES: { cle: string; titre: string; liens: { href: string; label: strin
     cle: "analyse",
     titre: "Analyse",
     liens: [
-      { href: "/stats", label: "Stats" },
+      { href: "/stats", label: "Résultats" },
+      { href: "/equipe", label: "Semaine équipe" },
       { href: "/stars", label: "Stars" },
       { href: "/adversaires", label: "Adversaires" },
       { href: "/absents", label: "Absents" },
@@ -47,7 +48,7 @@ const GROUPES: { cle: string; titre: string; liens: { href: string; label: strin
     cle: "systeme",
     titre: "Système",
     liens: [
-      { href: "/admin", label: "Admin" },
+      { href: "/admin", label: "Système (Admin)" },
       { href: "/credits-photos", label: "Crédits photos" },
       { href: "/mode-operatoire", label: "Mode opératoire" },
       { href: "/plus", label: "Toutes les pages" },

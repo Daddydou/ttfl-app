@@ -32,6 +32,7 @@ import {
 } from "@/lib/conseilles";
 import { frDate, majuscule } from "@/lib/format";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Aide } from "@/components/ui/Aide";
 import { Icon } from "@/components/ui/Icon";
 import {
   JOURS_CYCLE,
@@ -257,6 +258,7 @@ export default async function PicksConseillesPage({
             {matchs > 0 ? ` · ${matchs} match${matchs > 1 ? "s" : ""}` : ""}
           </>
         }
+        action={<Aide fiche="choisir-pick" />}
       />
 
       <JoursConseilles jours={jours} courant={date} pour={zone.id} aujourdhui={aujourdhui} compte={compteEquipe} />

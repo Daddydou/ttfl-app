@@ -5,18 +5,19 @@ import { usePathname } from "next/navigation";
 import { Icon, type NomIcone } from "@/components/ui/Icon";
 import { retenirOrigine } from "@/lib/origine-entonnoir";
 
-// 5 onglets (limite iOS) : les usages du soir d'abord ; Stats, Admin et Mode op. sont rangés dans « Plus »
-// (et dans le menu ☰ en haut à gauche). `aussi` : sous-pages rattachées à l'onglet.
+// 5 onglets (limite iOS), refonte du 20/12/2026 : Aujourd'hui (tout est-il posé ? quoi faire ?), Agenda (13 comptes ×
+// prochaines soirées, Mes picks et Semaine équipe rattachés), Conseillés, Vainqueurs (jeu quotidien), Plus (Résultats,
+// Admin, Mode op…). `aussi` : sous-pages rattachées à l'onglet.
 const TABS: { href: string; label: string; icon: NomIcone; aussi?: string[] }[] = [
-  { href: "/", label: "Accueil", icon: "accueil" },
+  { href: "/", label: "Aujourd'hui", icon: "accueil" },
+  { href: "/agenda", label: "Agenda", icon: "calendrier", aussi: ["/picks", "/equipe"] },
   { href: "/ce-soir", label: "Conseillés", icon: "ballon" },
-  { href: "/picks", label: "Mes picks", icon: "picks", aussi: ["/equipe"] },
   { href: "/vainqueurs", label: "Vainqueurs", icon: "trophee" },
   {
     href: "/plus",
     label: "Plus",
     icon: "autres",
-    aussi: ["/stats", "/stars", "/adversaires", "/absents", "/admin", "/mode-operatoire"],
+    aussi: ["/stats", "/stars", "/adversaires", "/absents", "/admin", "/mode-operatoire", "/credits-photos"],
   },
 ];
 
