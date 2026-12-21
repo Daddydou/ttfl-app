@@ -44,10 +44,9 @@ describe("pronos chez Thomas", () => {
         maintenantMs={MAINTENANT}
       />,
     );
-    // Refonte du 20/12/2026 : d'abord les seuls matchs « à regarder » (b : différent, c : rien chez Thomas).
-    expect(screen.getByText(/2 matchs à regarder/)).toBeInTheDocument();
-    expect(screen.queryByText(/Validé chez Thomas : Boston Celtics/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Tout voir (4)" }));
+    // Une seule soirée : tous ses matchs sont montrés, avec le nombre « à regarder » en indication (b et c).
+    expect(screen.getByText(/2 à regarder/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Tout voir/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Validé chez Thomas : Boston Celtics/)).toBeInTheDocument();
     expect(screen.getByText(/Chez Thomas : New York Knicks \(différent de ton choix : Boston Celtics\)/)).toBeInTheDocument();
     expect(screen.getByText(/Rien de posé chez Thomas/)).toBeInTheDocument();
@@ -80,5 +79,25 @@ describe("pronos chez Thomas", () => {
   it("sans données KT (table absente), la page s'affiche comme avant", () => {
     render(<VainqueursListe matchs={[match("a")]} choix={[]} maintenantMs={MAINTENANT} />);
     expect(screen.queryByText(/^Validé|^Rien de posé|^Chez Thomas :/)).toBeNull();
+  });
+
+  it("par défaut : TOUS les matchs de la prochaine soirée non jouée, les autres soirées derrière « Tout voir »", () => {
+    render(
+      <VainqueursListe
+        matchs={[
+          match("hier", { game_date: "2026-10-20", commence_time: "2026-10-20T23:30:00Z", resultat: "dom" }),
+          match("calme", { equipe_dom: "Utah Jazz", equipe_ext: "Denver Nuggets" }), // favori net, déjà chez Thomas
+          match("demain", { game_date: "2026-10-22", commence_time: "2026-10-22T23:30:00Z", equipe_dom: "Miami Heat" }),
+        ]}
+        choix={[]}
+        kt={[prono("calme", "dom")]}
+        maintenantMs={MAINTENANT}
+      />,
+    );
+    expect(screen.getByText("Utah Jazz")).toBeInTheDocument(); // rien à décider, mais montré quand même
+    expect(screen.queryByText("Miami Heat")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tout voir (3)" }));
+    expect(screen.getByText("Miami Heat")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Prochaine soirée" })).toBeInTheDocument();
   });
 });

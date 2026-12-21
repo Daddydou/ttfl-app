@@ -19,6 +19,7 @@ import {
   heureParis,
   nomEquipe,
   parSoiree,
+  prochaineSoireeNonJouee,
   pourcent,
   probabilite,
   type ChoixVainqueur,
@@ -55,10 +56,14 @@ export function VainqueursListe({
   const parMatchKt = new Map(kt.map((k) => [k.event_id, k]));
   const indexForme = indexerForme(forme);
   const [toutVoir, setToutVoir] = useState(false);
+  // Par défaut : la prochaine soirée non jouée EN ENTIER (demande de Daddy du 21/12/2026) ; « Tout voir » = toutes les
+  // soirées relevées (veille comprise).
+  const toutes = parSoiree(matchs);
+  const prochaine = prochaineSoireeNonJouee(toutes, maintenantMs);
+  const filtre = !toutVoir && prochaine !== null && toutes.length > 1;
+  const soirees = filtre ? toutes.filter((s) => s.date === prochaine) : toutes;
   const regarder = (m: MatchVainqueur) => aRegarder(m, parMatch.get(m.event_id), parMatchKt.get(m.event_id), maintenantMs);
-  const nbARegarder = matchs.filter(regarder).length;
-  const filtre = !toutVoir && nbARegarder > 0;
-  const soirees = parSoiree(filtre ? matchs.filter(regarder) : matchs);
+  const nbARegarder = (filtre ? soirees.flatMap((s) => s.matchs) : matchs).filter(regarder).length;
   const dernierReleve = matchs.map((m) => m.releve_le).filter((x): x is string => !!x).sort().pop() ?? null;
 
   function agir(fn: () => Promise<{ ok: true } | { ok: false; error: string }>) {
@@ -84,16 +89,15 @@ export function VainqueursListe({
   return (
     <div className="space-y-4">
       {erreur && <p className="rounded-[10px] bg-out/10 px-3 py-2 text-[13px] text-out">{erreur}</p>}
-      {/* Refonte du 20/12/2026 : d'abord les seuls matchs où une décision compte (serrés, sans choix, pas encore chez Thomas). */}
+      {/* Par défaut la prochaine soirée non jouée en entier (21/12/2026) ; le nombre « à regarder » n'est qu'une indication. */}
       <div className="flex items-center justify-between gap-3 px-1">
         <p className="text-[13px] text-fg-muted">
-          {nbARegarder > 0
-            ? `${nbARegarder} match${nbARegarder > 1 ? "s" : ""} à regarder (serré, sans choix ou pas encore chez Thomas)`
-            : "Rien à regarder : tous les choix sont faits et envoyés chez Thomas."}
+          {filtre ? "Prochaine soirée, tous les matchs" : "Toutes les soirées relevées"}
+          {nbARegarder > 0 ? ` · ${nbARegarder} à regarder (serré, sans choix ou pas encore chez Thomas)` : ""}
         </p>
-        {nbARegarder > 0 && (
+        {toutes.length > 1 && prochaine !== null && (
           <button className="btn btn-plain btn-sm shrink-0" onClick={() => setToutVoir((v) => !v)}>
-            {toutVoir ? "À regarder" : `Tout voir (${matchs.length})`}
+            {toutVoir ? "Prochaine soirée" : `Tout voir (${matchs.length})`}
           </button>
         )}
       </div>

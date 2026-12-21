@@ -255,3 +255,19 @@ describe("Écrans de l'Agenda", async () => {
     expect(screen.getByText("libre")).toBeInTheDocument();
   });
 });
+
+describe("Vainqueurs : prochaine soirée non jouée", async () => {
+  const { prochaineSoireeNonJouee } = await import("@/lib/vainqueurs");
+  const m = (id: string, date: string, heure: string, resultat: "dom" | null = null) =>
+    ({ event_id: id, game_date: date, commence_time: heure, resultat }) as unknown as MatchVainqueur;
+  it("saute la veille jouée et la soirée en cours dont tous les matchs ont commencé", () => {
+    const soirees = [
+      { date: "2026-12-20", matchs: [m("a", "2026-12-20", "2026-12-21T00:00:00Z", "dom")] },
+      { date: "2026-12-21", matchs: [m("b", "2026-12-21", "2026-12-22T00:00:00Z")] },
+      { date: "2026-12-22", matchs: [m("c", "2026-12-22", "2026-12-23T00:00:00Z")] },
+    ];
+    expect(prochaineSoireeNonJouee(soirees, Date.parse("2026-12-21T09:00:00Z"))).toBe("2026-12-21");
+    expect(prochaineSoireeNonJouee(soirees, Date.parse("2026-12-22T01:00:00Z"))).toBe("2026-12-22");
+    expect(prochaineSoireeNonJouee(soirees, Date.parse("2026-12-24T01:00:00Z"))).toBeNull();
+  });
+});

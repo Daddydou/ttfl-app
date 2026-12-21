@@ -97,6 +97,13 @@ export function parSoiree(matchs: MatchVainqueur[]): Soiree[] {
   return out;
 }
 
+// Demande de Daddy (21/12/2026) : par défaut, TOUS les matchs de la prochaine soirée pas encore jouée (pour pouvoir
+// jouer des surprises), pas seulement les matchs « à regarder ». Prochaine soirée non jouée = la première soirée (ordre
+// chronologique) qui a encore au moins un match ni commencé ni terminé. Aucune : null (on montre alors tout).
+export function prochaineSoireeNonJouee(soirees: Soiree[], maintenantMs: number): string | null {
+  return soirees.find((s) => s.matchs.some((m) => !m.resultat && !commence(m, maintenantMs)))?.date ?? null;
+}
+
 export interface BilanSoiree {
   nbMatchs: number;
   nbSerres: number;
