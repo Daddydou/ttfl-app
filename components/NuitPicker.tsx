@@ -14,6 +14,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Visage } from "@/components/Visage";
 import type { Mode } from "@/lib/types";
 import Portail from "@/components/ui/Portail";
+import { AlerteCloture } from "@/components/AlerteCloture";
 import { CaseX2 } from "@/components/CaseX2";
 import { BoutonX2Pick } from "@/components/BoutonX2Pick";
 
@@ -162,8 +163,8 @@ export function NuitPicker({
             )}
             {dejaPose && (
               <p className="mt-2 rounded-[10px] bg-quest/10 px-3 py-2 text-[13px] text-quest">
-                Déjà posé sur le site TTFL : changer ici ne modifie pas le site, le robot
-                signalera un conflit.
+                Déjà posé sur le site TTFL : si tu changes ici, le robot le remplacera aussi sur le site
+                dans les minutes qui suivent (jusqu&apos;à la clôture de la soirée).
               </p>
             )}
 
@@ -221,6 +222,7 @@ export function NuitPicker({
 
             <CaseX2 date={date} coche={avecX2} onChange={setAvecX2} nbComptes={comptes.length} comptes={comptes} />
 
+            <AlerteCloture date={date} />
             {erreur && (
               <p className="mt-3 rounded-[10px] bg-out/10 px-3 py-2 text-sm text-out">{erreur}</p>
             )}

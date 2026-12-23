@@ -3,6 +3,7 @@ import { Visage } from "@/components/Visage";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { AlerteCloture } from "@/components/AlerteCloture";
 import { listerJoueursDuSoir, pickRepartition, type JoueurDuSoir } from "@/app/actions";
 import { fmtNum, frDate } from "@/lib/format";
 import { aujourdhuiNY, joursEntre, normaliserNom } from "@/lib/planning";
@@ -217,6 +218,7 @@ export function RepartitionEquipe({
                 Aucun joueur disponible pour le(s) compte(s) {proposition.sansPick.join(", ")}.
               </p>
             )}
+            <AlerteCloture date={date} />
             {erreur && <p className="mt-3 rounded-[10px] bg-out/10 px-3 py-2 text-sm text-out">{erreur}</p>}
 
             <div className="mt-5 flex flex-col-reverse gap-2">

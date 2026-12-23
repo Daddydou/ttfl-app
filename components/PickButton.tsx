@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { pickPlayer } from "@/app/actions";
 import type { Mode } from "@/lib/types";
+import { AlerteCloture } from "@/components/AlerteCloture";
 import { Icon } from "@/components/ui/Icon";
 import Portail from "@/components/ui/Portail";
 
@@ -122,6 +123,7 @@ function ConfirmSheet({
           comme pick du {pickDate} ? Il sera bloqué par le cycle (régulière) ou
           consommé définitivement (playoffs).
         </p>
+        <AlerteCloture date={pickDate} />
         {error && (
           <p className="mt-3 rounded-[10px] bg-out/10 px-3 py-2 text-sm text-out">
             {error}

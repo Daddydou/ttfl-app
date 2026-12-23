@@ -8,6 +8,7 @@ import { validerAffectations } from "@/lib/repartition";
 import { appliquerBlesses, type StatutBlesse } from "@/lib/blesses";
 import { cleCompacte, cleQuestionable, questionablesDepuis } from "@/lib/questionables";
 import { chargerSecret, refusSecret } from "@/lib/secret";
+import { refusCloture } from "@/lib/cloture";
 import { chargerLignesX2, ecrireX2, messageEcartes, separerX2DejaPoses, verifierX2, type AffectationX2 } from "@/lib/x2-pose";
 import type { LigneX2 } from "@/lib/x2";
 import {
@@ -118,8 +119,11 @@ export async function pickPlayer(
   compte: string = COMPTE_REF,
 ): Promise<ActionResult> {
   const supabase = await createClient();
-  const refus = await refusSecret(supabase, [compte], [pickDate], aujourdhuiNY());
-  if (refus) return { ok: false, error: refus };
+  const [refus, close] = await Promise.all([
+    refusSecret(supabase, [compte], [pickDate], aujourdhuiNY()),
+    refusCloture(supabase, pickDate, aujourdhuiNY()),
+  ]);
+  if (refus ?? close) return { ok: false, error: (refus ?? close)! };
   const { error } = await supabase
     .from("ttfl_picks")
     .upsert(
@@ -287,8 +291,11 @@ export async function pickPlayerComptes(
   if (!liste) return { ok: false, error: "Comptes invalides." };
 
   const supabase = await createClient();
-  const refus = await refusSecret(supabase, liste, [pickDate], aujourdhuiNY());
-  if (refus) return { ok: false, error: refus };
+  const [refus, close] = await Promise.all([
+    refusSecret(supabase, liste, [pickDate], aujourdhuiNY()),
+    refusCloture(supabase, pickDate, aujourdhuiNY()),
+  ]);
+  if (refus ?? close) return { ok: false, error: (refus ?? close)! };
 
   // Cycle de 30 jours revérifié côté serveur : l'écran désactive déjà ces joueurs, mais la
   // liste affichée peut être périmée (autre appareil, pick remonté du site entre-temps).
@@ -468,8 +475,11 @@ export async function retirerPickComptes(
   if (!liste) return { ok: false, error: "Comptes invalides." };
 
   const supabase = await createClient();
-  const refus = await refusSecret(supabase, liste, [pickDate], aujourdhuiNY());
-  if (refus) return { ok: false, error: refus };
+  const [refus, close] = await Promise.all([
+    refusSecret(supabase, liste, [pickDate], aujourdhuiNY()),
+    refusCloture(supabase, pickDate, aujourdhuiNY()),
+  ]);
+  if (refus ?? close) return { ok: false, error: (refus ?? close)! };
   const { error } = await supabase
     .from("ttfl_picks")
     .delete()
@@ -507,8 +517,11 @@ export async function pickRepartition(
   if (liste.length === 0) return { ok: false, error: "Comptes invalides." };
 
   const supabase = await createClient();
-  const refus = await refusSecret(supabase, liste, [pickDate], aujourdhuiNY());
-  if (refus) return { ok: false, error: refus };
+  const [refus, close] = await Promise.all([
+    refusSecret(supabase, liste, [pickDate], aujourdhuiNY()),
+    refusCloture(supabase, pickDate, aujourdhuiNY()),
+  ]);
+  if (refus ?? close) return { ok: false, error: (refus ?? close)! };
   const { data: voisins, error: errVoisins } = await supabase
     .from("ttfl_picks")
     .select("pick_date,player,compte")

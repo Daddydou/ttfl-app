@@ -177,3 +177,7 @@ poussé dans Supabase.
 - « Valider à la main » (verrou du compte 02/13, jamais utilisé) : masqué (`VERROU_MANUEL_VISIBLE = false` dans `components/PlanTrenteJours.tsx`), visible seulement pour déverrouiller un verrou existant. Table, actions et moteur inchangés.
 - Vainqueurs (corrigé le 21/12/2026 à la demande de Daddy) : par défaut TOUS les matchs de la prochaine soirée non jouée (`prochaineSoireeNonJouee`, `lib/vainqueurs.ts`), pour pouvoir jouer des surprises ; bouton « Tout voir » = toutes les soirées relevées. Le nombre « à regarder » (`aRegarder` : serré, sans choix, ou différent / rien chez Thomas) n’est qu’une indication. Lectures de la page en parallèle.
 - Tests : `tests/agenda.test.tsx` (agenda, outs, à traiter, aide 01, vainqueurs à regarder, écrans).
+
+## Clôture des soirées (23/12/2026)
+- Le site refuse tout changement après la clôture (« LOCK0 »). `lib/cloture.ts` (`refusCloture`) est appelé par `pickPlayer`, `pickPlayerComptes`, `pickRepartition` et `retirerPickComptes` : soirée close = rien n'est écrit. Les soirées passées restent corrigeables. Toute nouvelle action qui écrit un pick doit l'appeler.
+- `components/AlerteCloture.tsx` (lit `app/cloture-actions.ts`) prévient dans les 30 dernières minutes ; à poser dans toute feuille qui enregistre un pick. Tests : `tests/cloture-soiree.test.ts`.

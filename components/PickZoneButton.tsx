@@ -7,6 +7,7 @@ import { frDate } from "@/lib/format";
 import { Icon } from "@/components/ui/Icon";
 import type { Mode } from "@/lib/types";
 import Portail from "@/components/ui/Portail";
+import { AlerteCloture } from "@/components/AlerteCloture";
 import { CaseX2 } from "@/components/CaseX2";
 import { BoutonX2Pick } from "@/components/BoutonX2Pick";
 
@@ -91,6 +92,7 @@ export function PickZoneButton({
               {comptes.length > 1 ? ` (${comptes.length} comptes)` : ""}. Il sera bloqué 30 jours.
             </p>
             <CaseX2 date={date} coche={avecX2} onChange={setAvecX2} nbComptes={comptes.length} comptes={comptes} />
+            <AlerteCloture date={date} />
             {erreur && <p className="mt-3 rounded-[10px] bg-out/10 px-3 py-2 text-sm text-out">{erreur}</p>}
             <div className="mt-5 flex gap-3">
               <button

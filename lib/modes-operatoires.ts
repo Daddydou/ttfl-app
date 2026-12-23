@@ -122,9 +122,11 @@ export const MODES: ModeOperatoire[] = [
     ],
     attention: [
       "Le verrou « Valider à la main » protège d'un changement de n°1, pas d'une indisponibilité : un joueur Out, Doubtful ou absent est quand même remplacé.",
+      "Évite de changer un pick dans la dernière demi-heure avant la clôture : l'envoi n'est pas immédiat (jusqu'à 25 minutes environ). L'application te prévient ; dans ce cas, change aussi le pick directement sur le site TTFL.",
+      "Une fois la soirée close, l'application refuse tout changement pour ce soir : elle reste identique au site.",
     ],
     lien: { href: "/ce-soir", libelle: "Ouvrir Conseillés" },
-    misAJour: "2026-10-23",
+    misAJour: "2026-12-23",
   },
   {
     id: "x2",
