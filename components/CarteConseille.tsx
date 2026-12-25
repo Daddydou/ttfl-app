@@ -6,6 +6,7 @@ import { HistoriqueJoueur } from "@/components/HistoriqueJoueur";
 import { fmtNum, nb } from "@/lib/format";
 import { phraseFourchette } from "@/lib/fourchette";
 import { plafondConnu } from "@/lib/pourquoi";
+import { libelleSoirees, type SoireeFuture } from "@/lib/futurs";
 import type { Conseille } from "@/lib/conseilles";
 import type { Mode, TtflCotes } from "@/lib/types";
 
@@ -18,6 +19,7 @@ export function CarteConseille({
   zoneLabel,
   cotes,
   picke,
+  prevus = [],
 }: {
   c: Conseille;
   mode: Mode;
@@ -25,10 +27,12 @@ export function CarteConseille({
   zoneLabel: string;
   cotes?: TtflCotes;
   picke: boolean; // déjà pické sur tous les comptes libres, pour cette soirée
+  prevus?: SoireeFuture[]; // soirées suivantes où le Plan 30 le prévoit (pas encore posé)
 }) {
   const aDesCotes =
     !!cotes && (cotes.ligne_points != null || cotes.ligne_rebonds != null || cotes.ligne_passes != null);
   const premier = c.rang === 1;
+  const plusieursComptes = c.comptesLibres.length + c.comptesBloques.length > 1;
   const phrase = mode === "playoffs" ? null : phraseFourchette(c.projection); // calibrage mesuré en saison régulière
 
   return (
@@ -130,6 +134,19 @@ export function CarteConseille({
         </p>
       )}
 
+      {!picke && (c.futurs?.length ?? 0) > 0 && (
+        <p className="mt-3 rounded-[12px] bg-surface-2 px-3 py-2 text-[13px] text-fg-muted">
+          <span className="font-semibold text-fg">Déjà posé le {libelleSoirees(c.futurs!, plusieursComptes)}.</span> Si tu le
+          prends ici, un autre joueur prendra sa place.
+        </p>
+      )}
+      {!picke && prevus.length > 0 && (
+        <p className="mt-3 rounded-[12px] bg-surface-2 px-3 py-2 text-[13px] text-fg-muted">
+          <span className="font-semibold text-fg">Prévu le {libelleSoirees(prevus, plusieursComptes)}</span> dans le plan. Si
+          tu le prends ici, le plan se recalculera.
+        </p>
+      )}
+
       <div className="mt-4 flex justify-end">
         <PickZoneButton
           mode={mode}
@@ -139,6 +156,7 @@ export function CarteConseille({
           zoneLabel={zoneLabel}
           dejaPicke={picke}
           variante={premier ? "primary" : "plain"}
+          futurs={c.futurs}
         />
       </div>
     </article>

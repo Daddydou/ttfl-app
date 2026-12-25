@@ -4,8 +4,9 @@
 //   - « à l'avance » : TOUS les joueurs des matchs, sans blessures ni cycle (calculé plusieurs jours avant) ;
 //   - « du soir »    : le Top 10 avec les blessures fraîches (push du soir, cycle appliqué par le moteur).
 // L'application reconstruit le classement qui compte POUR LES COMPTES CHOISIS : elle retire les joueurs déjà
-// pickés à ≤ 30 jours (dans le passé comme dans le futur, propre à chaque compte), les absents saisis à la main
-// et les joueurs annoncés « Out ».
+// pickés à ≤ 30 jours (propre à chaque compte), les absents saisis à la main et les joueurs annoncés « Out ».
+// `futursVisibles` (écran Conseillés, 25/12/2026) : un joueur posé sur une soirée SUIVANTE reste dans la liste, avec ses
+// soirées dans `futurs`. Sans cette option (alertes de l'Accueil), il est écarté comme avant.
 
 import {
   aDesProjections,
@@ -14,6 +15,7 @@ import {
   type Nuit,
   type PickLigne,
 } from "@/lib/planning";
+import { soireesFutures, type SoireeFuture } from "@/lib/futurs";
 import type { TtflManualAbsent, TtflProjection } from "@/lib/types";
 
 export const NB_CONSEILLES = 10;
@@ -74,6 +76,7 @@ export interface Conseille extends LigneSoiree {
   rang: number;
   comptesLibres: string[]; // comptes de la zone pour lesquels il est encore disponible
   comptesBloques: string[]; // comptes où il est bloqué (≤ 30 jours) — non vide = bloqué sur une partie de la zone
+  futurs?: SoireeFuture[]; // soirées suivantes où il est déjà posé (seulement avec `futursVisibles`)
 }
 
 export interface Masque {
@@ -88,6 +91,7 @@ export function construireConseilles({
   absents,
   date,
   n = NB_CONSEILLES,
+  futursVisibles = false,
 }: {
   lignes: LigneSoiree[];
   comptes: string[];
@@ -95,8 +99,10 @@ export function construireConseilles({
   absents: TtflManualAbsent[];
   date: string;
   n?: number;
+  futursVisibles?: boolean;
 }): { conseilles: Conseille[]; masques: Masque[] } {
-  const bloques = bloquesPourSoiree(picks, comptes, date);
+  const bloquants = futursVisibles ? picks.filter((p) => p.pick_date <= date) : picks;
+  const bloques = bloquesPourSoiree(bloquants, comptes, date);
   const absentsDuJour = absentsActifs(absents, date);
 
   const garde: Conseille[] = [];
@@ -123,7 +129,11 @@ export function construireConseilles({
     }
   }
 
-  const conseilles = garde.slice(0, n).map((c, i) => ({ ...c, rang: i + 1 }));
+  const conseilles = garde.slice(0, n).map((c, i) => ({
+    ...c,
+    rang: i + 1,
+    ...(futursVisibles ? { futurs: soireesFutures(picks, c.comptesLibres, date, c.player) } : {}),
+  }));
   // Seuls comptent les écartés qui auraient figuré dans la liste : c'est ce que l'écran signale.
   const seuil = conseilles.length > 0 ? (conseilles[conseilles.length - 1].projection ?? 0) : -Infinity;
   const masques = ecartes

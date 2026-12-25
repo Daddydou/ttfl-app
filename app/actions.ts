@@ -2,16 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import type { Mode, PlayerStatus } from "@/lib/types";
+import type { Mode, PlayerStatus, TtflManualAbsent } from "@/lib/types";
 import { COMPTE_REF } from "@/lib/compte";
 import { validerAffectations } from "@/lib/repartition";
 import { appliquerBlesses, type StatutBlesse } from "@/lib/blesses";
+import { absentsActifs } from "@/lib/conseilles";
+import { remplacerFuturs, soireesFutures, type Remplacement } from "@/lib/futurs";
 import { cleCompacte, cleQuestionable, questionablesDepuis } from "@/lib/questionables";
 import { chargerSecret, refusSecret } from "@/lib/secret";
 import { refusCloture } from "@/lib/cloture";
 import { chargerLignesX2, ecrireX2, messageEcartes, separerX2DejaPoses, verifierX2, type AffectationX2 } from "@/lib/x2-pose";
 import type { LigneX2 } from "@/lib/x2";
 import {
+  COMPTES_EQUIPE,
   COMPTE_VALIDE,
   JOURS_CYCLE,
   ajouterJours,
@@ -272,6 +275,85 @@ function comptesValides(comptes: string[]): string[] | null {
   return liste.length > 0 && liste.every((c) => COMPTE_VALIDE.test(c)) ? liste : null;
 }
 
+// Joueur pris plus tôt que prévu (Conseillés, 25/12/2026) : qui le remplace les soirées suivantes où il était posé ?
+// Refus net plutôt qu'une case vide : sans remplaçant, ou si le x2 est accroché à la soirée suivante, rien n'est écrit.
+async function preparerRemplacements(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  mode: Mode,
+  pickDate: string,
+  joueur: string,
+  comptes: string[],
+): Promise<{ ok: true; remplacements: Remplacement[] } | { ok: false; error: string }> {
+  // ±30 jours autour des soirées suivantes ; l'équipe entière pour respecter le plafond de comptes par joueur.
+  const [picksRes, absentsRes, x2Res] = await Promise.all([
+    supabase
+      .from("ttfl_picks")
+      .select("pick_date,player,compte")
+      .eq("mode", mode)
+      .in("compte", [...new Set([...comptes, ...COMPTES_EQUIPE])])
+      .gte("pick_date", ajouterJours(pickDate, -JOURS_CYCLE))
+      .lte("pick_date", ajouterJours(pickDate, 2 * JOURS_CYCLE))
+      .returns<PickLigne[]>(),
+    supabase.from("ttfl_manual_absents").select("*").returns<TtflManualAbsent[]>(),
+    chargerLignesX2(supabase),
+  ]);
+  const erreur = picksRes.error?.message ?? absentsRes.error?.message ?? x2Res.erreur;
+  if (erreur) return { ok: false, error: erreur };
+  const picks = picksRes.data ?? [];
+  const futurs = soireesFutures(picks, comptes, pickDate, joueur);
+
+  const avecX2 = futurs.find((f) =>
+    x2Res.lignes.some(
+      (l) => l.compte === f.compte && String(l.pick_date).slice(0, 10) === f.date && (l.statut === "pose" || l.statut === "voulu"),
+    ),
+  );
+  if (avecX2) {
+    return {
+      ok: false,
+      error: `${joueur} porte le x2 du compte ${avecX2.compte} le ${avecX2.date}. Change d'abord ce pick ou ce x2.`,
+    };
+  }
+
+  const dates = [...new Set(futurs.map((f) => f.date))];
+  const listes = await Promise.all(dates.map((d) => listerJoueursDuSoir(mode, d)));
+  const echec = listes.find((l) => !l.ok);
+  if (echec && !echec.ok) return { ok: false, error: echec.error };
+  const { remplacements, sansJoueur } = remplacerFuturs({
+    joueur,
+    date: pickDate,
+    comptes,
+    picks,
+    candidats: Object.fromEntries(dates.map((d, i) => [d, listes[i].ok ? listes[i].joueurs : []])),
+    absents: Object.fromEntries(dates.map((d) => [d, absentsActifs(absentsRes.data ?? [], d)])),
+  });
+  if (sansJoueur.length > 0) {
+    const s = sansJoueur[0];
+    return {
+      ok: false,
+      error: `${joueur} est posé le ${s.date} sur le compte ${s.compte} et aucun autre joueur n'est libre ce soir-là. Change d'abord ce pick.`,
+    };
+  }
+  return { ok: true, remplacements };
+}
+
+// Les remplaçants sont des pré-picks : le moteur peut encore les changer quand il recalcule le Plan 30. Erreur ignorée :
+// sans la marque, le remplaçant reste simplement en place.
+async function marquerPrePicks(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  mode: Mode,
+  remplacements: Remplacement[],
+): Promise<void> {
+  if (remplacements.length === 0) return;
+  try {
+    await supabase.from("ttfl_picks_auto").upsert(
+      remplacements.map((r) => ({ mode, pick_date: r.date, compte: r.compte, player: r.player, origine: "pre_pick" })),
+      { onConflict: "mode,pick_date,compte" },
+    );
+  } catch {
+    /* ignoré */
+  }
+}
+
 // Enregistre le pick d'une soirée pour une liste de comptes (une zone). C'est l'état VOULU :
 // le robot du PC le compare ensuite à ce qui est posé sur le site TTFL.
 export async function pickPlayerComptes(
@@ -280,6 +362,7 @@ export async function pickPlayerComptes(
   player: string,
   comptes: string[],
   avecX2: boolean = false, // pose aussi le x2 du mois sur ce joueur, pour chacun de ces comptes
+  deplacerFuturs: boolean = false, // Conseillés : s'il est posé une soirée SUIVANTE, un autre joueur l'y remplace
 ): Promise<ActionResult> {
   if (mode !== "regular") {
     return { ok: false, error: "Le planning est disponible en saison régulière." };
@@ -309,7 +392,12 @@ export async function pickPlayerComptes(
     .returns<PickLigne[]>();
   if (errVoisins) return { ok: false, error: errVoisins.message };
 
-  const bloques = bloquesPourSoiree(voisins ?? [], liste, pickDate)[normaliserNom(joueur)];
+  const futurs = deplacerFuturs ? soireesFutures(voisins ?? [], liste, pickDate, joueur) : [];
+  const etatFuturs = futurs.length > 0 ? await chargerSecret(supabase, aujourdhuiNY()) : null;
+  // Compte secret : jamais de déplacement (le message ou le remplaçant trahirait son pick), le refus masqué s'applique.
+  const deplacer = futurs.length > 0 && !(etatFuturs?.actif && liste.includes(etatFuturs.compte));
+  const bloquants = deplacer ? (voisins ?? []).filter((p) => p.pick_date <= pickDate) : (voisins ?? []);
+  const bloques = bloquesPourSoiree(bloquants, liste, pickDate)[normaliserNom(joueur)];
   if (bloques && bloques.length > 0) {
     // Compte secret concerné : le détail (quel compte, donc quel pick voisin) pourrait trahir un pick encore secret.
     const etatSecret = await chargerSecret(supabase, aujourdhuiNY());
@@ -327,18 +415,24 @@ export async function pickPlayerComptes(
   const x2 = avecX2 ? await controleX2(supabase, pickDate, affectationsX2) : null;
   if (x2?.erreur) return { ok: false, error: x2.erreur };
 
+  let remplacements: Remplacement[] = [];
+  if (deplacer) {
+    const res = await preparerRemplacements(supabase, mode, pickDate, joueur, liste);
+    if (!res.ok) return res;
+    remplacements = res.remplacements;
+  }
+
+  // UNE seule écriture pour le pick et les soirées suivantes : le robot ne peut pas lire un état à moitié changé.
   const { error } = await supabase.from("ttfl_picks").upsert(
-    liste.map((compte) => ({
-      mode,
-      pick_date: pickDate,
-      player: joueur,
-      compte,
-      source: "app",
-    })),
+    [
+      ...liste.map((compte) => ({ mode, pick_date: pickDate, player: joueur, compte, source: "app" })),
+      ...remplacements.map((r) => ({ mode, pick_date: r.date, player: r.player, compte: r.compte, source: "app" })),
+    ],
     { onConflict: "mode,pick_date,compte" },
   );
   if (error) return { ok: false, error: error.message };
   await retirerMarquesAuto(supabase, mode, pickDate, liste);
+  await marquerPrePicks(supabase, mode, remplacements);
   await noterGardesQuestionable(supabase, mode, pickDate, liste.map((compte) => ({ compte, joueur })));
   const messageX2 = x2
     ? [x2.gardees.length > 0 ? await poserX2ApresPick(supabase, pickDate, x2.gardees, x2.lignes) : "", x2.note].filter(Boolean).join(" ")
@@ -348,10 +442,12 @@ export async function pickPlayerComptes(
   revalidatePath("/ce-soir");
   revalidatePath("/picks");
   revalidatePath("/stats");
+  if (remplacements.length > 0) revalidatePath("/agenda");
   if (messageX2) revalidatePath("/admin", "layout");
+  const messageFuturs = remplacements.map((r) => ` Compte ${r.compte}, ${r.date} : ${r.player} à sa place.`).join("");
   return {
     ok: true,
-    message: `${joueur} enregistré le ${pickDate} pour ${liste.length} compte(s).${messageX2 ? ` ${messageX2}` : ""}`,
+    message: `${joueur} enregistré le ${pickDate} pour ${liste.length} compte(s).${messageFuturs}${messageX2 ? ` ${messageX2}` : ""}`,
   };
 }
 

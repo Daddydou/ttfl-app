@@ -118,15 +118,17 @@ export const MODES: ModeOperatoire[] = [
       "Touche « Choisir un joueur » (ou « Changer » s'il y a déjà un pick) puis le joueur voulu.",
       "Pour ne modifier que certains comptes : « Modifier certains comptes », coche les comptes, puis choisis le joueur.",
       "Confirme avec « Valider ». Le pick part ensuite sur le site TTFL à la prochaine synchro.",
+      "Dans Conseillés, un joueur prévu ou déjà posé un soir suivant reste dans la liste, avec la date. Si tu le prends plus tôt, un autre joueur le remplace ce soir-là, puis le Plan 30 se recalcule.",
       "Pour qu'un pick du Plan 30 ne bouge plus quand un autre joueur devient n°1 : touche « Valider à la main » (et « Déverrouiller » pour annuler).",
     ],
     attention: [
       "Le verrou « Valider à la main » protège d'un changement de n°1, pas d'une indisponibilité : un joueur Out, Doubtful ou absent est quand même remplacé.",
       "Évite de changer un pick dans la dernière demi-heure avant la clôture : l'envoi n'est pas immédiat (jusqu'à 25 minutes environ). L'application te prévient ; dans ce cas, change aussi le pick directement sur le site TTFL.",
       "Une fois la soirée close, l'application refuse tout changement pour ce soir : elle reste identique au site.",
+      "Si le x2 est accroché au soir suivant du joueur, l'application refuse de le prendre plus tôt : change d'abord ce pick ou ce x2.",
     ],
     lien: { href: "/ce-soir", libelle: "Ouvrir Conseillés" },
-    misAJour: "2026-12-23",
+    misAJour: "2026-12-25",
   },
   {
     id: "x2",

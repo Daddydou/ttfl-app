@@ -22,6 +22,8 @@ import { RevelerBouton } from "@/components/RevelerBouton";
 import { construireCarteX2, lireLignesX2, x2Pour } from "@/lib/x2-affichage";
 import { chargerSecret, heureCloture, masquerLignes, soireeSecrete, soireesSecretes } from "@/lib/secret";
 import { maintenantMs, type TtflPlan30 } from "@/lib/plan30";
+import { plansRetenus } from "@/lib/agenda-data";
+import { soireesPrevues } from "@/lib/futurs";
 import {
   construireConseilles,
   etiquetteJour,
@@ -214,7 +216,10 @@ export default async function PicksConseillesPage({
     picks,
     absents: absentsRes.data ?? [],
     date,
+    futursVisibles: true, // un joueur prévu ou posé plus tard reste dans la liste (25/12/2026)
   });
+  // Mention « prévu le … » : plans visibles seulement (les soirées secrètes du compte 02 en sont déjà retirées).
+  const plansParCompte = plansRetenus([...plansVisibles, ...plansEquipe]).jours;
   const cotesParJoueur = new Map(soiree.cotes.map((c) => [c.player, c]));
   const pickeSurTous = (joueur: string, comptes: string[]) =>
     comptes.length > 0 &&
@@ -242,6 +247,12 @@ export default async function PicksConseillesPage({
       zoneLabel={libelleVue}
       cotes={cotesParJoueur.get(c.player)}
       picke={pickeSurTous(c.player, c.comptesLibres)}
+      prevus={soireesPrevues(
+        plansParCompte,
+        c.comptesLibres.filter((compte) => !c.futurs?.some((f) => f.compte === compte)),
+        date,
+        c.player,
+      )}
     />
   );
 
@@ -298,6 +309,7 @@ export default async function PicksConseillesPage({
                 zoneLabel={zone.label}
                 dejaPicke={false}
                 variante="large"
+                futurs={conseilles[0].futurs}
                 libelle={pickResume ? `Prendre ${conseilles[0].player} à la place` : `Picker ${conseilles[0].player}`}
               />
             ) : undefined
@@ -425,8 +437,8 @@ export default async function PicksConseillesPage({
       )}
 
       <p className="px-1 text-[13px] text-fg-muted">
-        Classement pour {libelleVue.toLowerCase()} : les joueurs pickés à {JOURS_CYCLE} jours ou moins (passé comme futur) et
-        les absents n&apos;apparaissent pas.
+        Classement pour {libelleVue.toLowerCase()} : les joueurs déjà pris dans les {JOURS_CYCLE} derniers jours et les absents
+        n&apos;apparaissent pas. Ceux qui sont prévus ou posés plus tard restent dans la liste.
       </p>
     </div>
     </X2UtilisesProvider>

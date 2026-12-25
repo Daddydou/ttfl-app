@@ -107,8 +107,8 @@ describe("Picks conseillés", () => {
     expect(screen.getByText(/mercredi 21 octobre/i)).toBeInTheDocument();
   });
 
-  it("n'affiche pas un joueur déjà pické à ≤ 30 jours (futur compris) sur le compte 1", async () => {
-    await rendre({ ...base(), ttfl_picks: [{ pick_date: "2026-11-02", player: "Joueur 1", compte: "01" }] });
+  it("n'affiche pas un joueur déjà pické à ≤ 30 jours (pick passé) sur le compte 1", async () => {
+    await rendre({ ...base(), ttfl_picks: [{ pick_date: "2026-10-05", player: "Joueur 1", compte: "01" }] });
     const cartes = screen.getAllByRole("article");
     expect(cartes).toHaveLength(10);                                       // toujours 10 : le suivant prend la place
     const noms = cartes.map((c) => within(c).getByRole("heading").textContent);

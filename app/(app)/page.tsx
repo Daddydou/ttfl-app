@@ -217,6 +217,7 @@ export default async function DashboardPage() {
         absents: absentsRes.data ?? [],
         date: aujourdhui,
         n: 1,
+        futursVisibles: true, // même n° 1 que l'écran Conseillés
       }).conseilles[0];
       meilleur01 = top ? { joueur: top.player, projection: top.projection } : null;
     }

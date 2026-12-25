@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { pickPlayerComptes } from "@/app/actions";
 import { frDate } from "@/lib/format";
 import { Icon } from "@/components/ui/Icon";
+import { libelleSoirees, type SoireeFuture } from "@/lib/futurs";
 import type { Mode } from "@/lib/types";
 import Portail from "@/components/ui/Portail";
 import { AlerteCloture } from "@/components/AlerteCloture";
@@ -22,6 +23,7 @@ export function PickZoneButton({
   dejaPicke,
   libelle = "Picker",
   variante = "plain",
+  futurs = [],
 }: {
   mode: Mode;
   date: string;
@@ -32,6 +34,7 @@ export function PickZoneButton({
   libelle?: string;
   // « large » : action principale pleine largeur (résumé en tête de Conseillés) ; « primary » : n° 1 ; « plain » : les autres.
   variante?: "large" | "primary" | "plain";
+  futurs?: SoireeFuture[]; // soirées suivantes où ce joueur est déjà posé : elles recevront un autre joueur
 }) {
   const router = useRouter();
   const [confirmer, setConfirmer] = useState(false);
@@ -52,7 +55,10 @@ export function PickZoneButton({
   function valider() {
     setErreur(null);
     start(async () => {
-      const res = await pickPlayerComptes(mode, date, player, comptes, avecX2);
+      const res =
+        futurs.length > 0
+          ? await pickPlayerComptes(mode, date, player, comptes, avecX2, true)
+          : await pickPlayerComptes(mode, date, player, comptes, avecX2);
       if (res.ok) {
         setConfirmer(false);
         setAvecX2(false);
@@ -91,6 +97,12 @@ export function PickZoneButton({
               {frDate(date)} — {zoneLabel}
               {comptes.length > 1 ? ` (${comptes.length} comptes)` : ""}. Il sera bloqué 30 jours.
             </p>
+            {futurs.length > 0 && (
+              <p className="mt-3 rounded-[12px] bg-quest/10 px-3 py-2 text-[13px] text-quest">
+                Il est déjà posé le {libelleSoirees(futurs, comptes.length > 1)}. Un autre joueur prendra sa place, puis le
+                plan se recalculera.
+              </p>
+            )}
             <CaseX2 date={date} coche={avecX2} onChange={setAvecX2} nbComptes={comptes.length} comptes={comptes} />
             <AlerteCloture date={date} />
             {erreur && <p className="mt-3 rounded-[10px] bg-out/10 px-3 py-2 text-sm text-out">{erreur}</p>}

@@ -181,3 +181,8 @@ poussé dans Supabase.
 ## Clôture des soirées (23/12/2026)
 - Le site refuse tout changement après la clôture (« LOCK0 »). `lib/cloture.ts` (`refusCloture`) est appelé par `pickPlayer`, `pickPlayerComptes`, `pickRepartition` et `retirerPickComptes` : soirée close = rien n'est écrit. Les soirées passées restent corrigeables. Toute nouvelle action qui écrit un pick doit l'appeler.
 - `components/AlerteCloture.tsx` (lit `app/cloture-actions.ts`) prévient dans les 30 dernières minutes ; à poser dans toute feuille qui enregistre un pick. Tests : `tests/cloture-soiree.test.ts`.
+
+## Conseillés : joueurs futurs dans la liste (25/12/2026)
+- Règle de Daddy : dans Conseillés, seuls les picks PASSÉS (30 jours ou moins) masquent un joueur. Un joueur prévu (Plan 30) ou déjà posé un soir suivant reste proposé, avec la mention « Déjà posé le … » / « Prévu le … ». `construireConseilles({ futursVisibles: true })` (Conseillés et n° 1 de l'Accueil) ; les alertes de l'Accueil, Mes picks et la répartition gardent le blocage dans les deux sens.
+- S'il est pris plus tôt : `pickPlayerComptes(…, deplacerFuturs = true)` remplace le soir suivant dans la MÊME écriture (`lib/futurs.ts`, `remplacerFuturs` : meilleur joueur libre et sain, plafond de l'équipe), avec la marque `pre_pick` pour que le moteur le réaligne sur le Plan 30. Ne jamais VIDER la case suivante : le site ne sait pas retirer un pick, l'ancien joueur y resterait et bloquerait le nouveau. Refus si le x2 est sur le soir suivant, s'il n'y a pas de remplaçant, ou pour le compte secret.
+- Tests : `tests/futurs.test.tsx`, `tests/futurs-actions.test.ts`.
