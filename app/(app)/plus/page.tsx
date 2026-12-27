@@ -7,6 +7,10 @@ export const metadata = { title: "Plus — TTFL" };
 // Onglet « Plus » : tout ce qui ne sert pas chaque soir, en liste façon Réglages d'iOS.
 const GROUPES: { titre: string; lignes: { href: string; titre: string; detail: string; icone: NomIcone }[] }[] = [
   {
+    titre: "Jeux",
+    lignes: [{ href: "/fantasy", titre: "Fantasy", detail: "Équipe de la semaine conseillée, 150 M$", icone: "trophee" }],
+  },
+  {
     titre: "Résultats",
     lignes: [
       { href: "/stats", titre: "Résultats", detail: "Comptes, formules, x2, adversaires, joueurs NBA", icone: "stats" },

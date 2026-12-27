@@ -186,3 +186,9 @@ poussé dans Supabase.
 - Règle de Daddy : dans Conseillés, seuls les picks PASSÉS (30 jours ou moins) masquent un joueur. Un joueur prévu (Plan 30) ou déjà posé un soir suivant reste proposé, avec la mention « Déjà posé le … » / « Prévu le … ». `construireConseilles({ futursVisibles: true })` (Conseillés et n° 1 de l'Accueil) ; les alertes de l'Accueil, Mes picks et la répartition gardent le blocage dans les deux sens.
 - S'il est pris plus tôt : `pickPlayerComptes(…, deplacerFuturs = true)` remplace le soir suivant dans la MÊME écriture (`lib/futurs.ts`, `remplacerFuturs` : meilleur joueur libre et sain, plafond de l'équipe), avec la marque `pre_pick` pour que le moteur le réaligne sur le Plan 30. Ne jamais VIDER la case suivante : le site ne sait pas retirer un pick, l'ancien joueur y resterait et bloquerait le nouveau. Refus si le x2 est sur le soir suivant, s'il n'y a pas de remplaçant, ou pour le compte secret.
 - Tests : `tests/futurs.test.tsx`, `tests/futurs-actions.test.ts`.
+
+
+## Fantasy NBA (27/12/2026)
+- Page `/fantasy` (rangée dans Plus et le menu tiroir) : jeu hebdomadaire de Game Tracker (5 titulaires, un par poste, 150 M$, un joueur utilisé une seule fois dans la saison). Le CALCUL est dans le moteur (`ttfl/moteur/fantasy.py`, `ttfl/pont/fantasy.py`) ; l'app lit `ttfl_fantasy_conseils` (une ligne par semaine, JSON).
+- Seule écriture : `enregistrerEquipe` (`app/(app)/fantasy/actions.ts`) dans `ttfl_fantasy_equipes`. Le moteur en déduit les joueurs déjà utilisés et y écrit le score. Autorisée après le premier match (corriger, compléter une semaine oubliée). Aucun envoi vers le jeu.
+- Logique pure : `lib/fantasy.ts` ; écran : `components/fantasy/EquipeFantasy.tsx`. Tests : `tests/fantasy.test.tsx`. Migration : `ttfl/pont/migration_fantasy.sql`.

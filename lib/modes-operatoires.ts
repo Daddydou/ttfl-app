@@ -243,6 +243,26 @@ export const MODES: ModeOperatoire[] = [
     lien: { href: "/vainqueurs", libelle: "Ouvrir Vainqueurs" },
     misAJour: "2026-10-24",
   },
+  {
+    id: "fantasy",
+    section: "soir",
+    titre: "Fantasy : poser l'équipe de la semaine",
+    pourQuoi: "Avoir l'équipe de 5 joueurs et le 6e homme qui rapportent le plus sur toute la saison.",
+    quand: "Chaque lundi après 9 h 40, puis un dernier coup d'œil le soir avant le premier match.",
+    etapes: [
+      "Ouvre Plus > Fantasy : l'équipe conseillée est prête, avec le prix et les points attendus de chaque joueur.",
+      "Recopie-la dans le jeu (« Ouvrir le jeu »). Si un prix ou un poste n'est pas le même, le jeu a raison : utilise « Changer ».",
+      "Touche « C'est mon équipe » avec exactement les joueurs posés dans le jeu. C'est ce qui permet de ne plus te proposer un joueur déjà utilisé.",
+      "Le soir, reviens voir : l'équipe est recalculée avec les dernières blessures jusqu'au premier match. Si tu changes un joueur, change-le aux deux endroits.",
+      "Le score de chaque semaine s'affiche en bas de la page, mis à jour chaque matin.",
+    ],
+    attention: [
+      "L'application n'envoie rien dans le jeu : c'est toi qui poses l'équipe.",
+      "« Gardés pour plus tard » est une prévision, refaite à chaque calcul. Elle change avec les blessures et la forme.",
+    ],
+    lien: { href: "/fantasy", libelle: "Ouvrir Fantasy" },
+    misAJour: "2026-12-27",
+  },
 
   // ── Surveillance et alertes ────────────────────────────────────────────────────────────────────────────────
   {

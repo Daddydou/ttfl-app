@@ -29,6 +29,7 @@ const VIGNETTES: Vignette[] = [
   { href: "/ce-soir", nom: "Conseillés", meta: "Classement", vue: VUES.raquette },
   { href: "/picks", nom: "Mes picks", meta: "Saisie", vue: VUES.lancer },
   { href: "/vainqueurs", nom: "Vainqueurs", meta: "Jeu KT", vue: VUES.corner },
+  { href: "/fantasy", nom: "Fantasy", meta: "Semaine", vue: VUES.centre },
   { href: "/stats", nom: "Résultats", meta: "Saison", vue: VUES.entier },
 ];
 

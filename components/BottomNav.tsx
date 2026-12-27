@@ -17,7 +17,7 @@ const TABS: { href: string; label: string; icon: NomIcone; aussi?: string[] }[] 
     href: "/plus",
     label: "Plus",
     icon: "autres",
-    aussi: ["/stats", "/stars", "/adversaires", "/absents", "/admin", "/mode-operatoire", "/credits-photos"],
+    aussi: ["/fantasy", "/stats", "/stars", "/adversaires", "/absents", "/admin", "/mode-operatoire", "/credits-photos"],
   },
 ];
 
