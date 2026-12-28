@@ -36,6 +36,9 @@ describe("logique", () => {
   const c = conseil();
   it("calcule le budget sans le 6e homme", () => {
     expect(bilan(c, selectionConseillee(c))).toEqual({ cout: 145, attendu: 150 });
+    const prix = [34.6, 37.3, 26.9, 25.4, 25.8];
+    const pile = { ...c, choix: c.choix.map((x) => (x[0] <= 5 ? [x[0], x[1], x[2], prix[x[0] - 1], x[4], x[5]] : x)) } as Conseil;
+    expect(bilan(pile, selectionConseillee(c)).cout).toBe(150);
   });
   it("limite le 6e homme à 20 M$", () => {
     expect(choixDuSixieme(c).map((x) => x[0])).toEqual([6]);
@@ -77,7 +80,7 @@ describe("page", () => {
   it("changer un joueur recalcule le budget, signale le dépassement et permet de revenir", async () => {
     await rendre({ ttfl_fantasy_conseils: [ligne(conseil())] });
     fireEvent.change(screen.getByRole("combobox", { name: "Meneur" }), { target: { value: "7" } });
-    expect(screen.getByText(/dépasse le budget de 6 M\$/)).toBeInTheDocument();
+    expect(screen.getByText(/dépasse le budget de 6\.0 M\$/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reprendre l'équipe conseillée" }));
     expect(screen.queryByText(/dépasse le budget/)).toBeNull();
   });

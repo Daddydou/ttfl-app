@@ -86,12 +86,14 @@ export function choixDuSixieme(c: Conseil): Choix[] {
 
 export function bilan(c: Conseil, s: Selection): { cout: number; attendu: number } {
   const lignes = s.titulaires.map((pid) => c.choix.find((x) => x[0] === pid)).filter((x) => x !== undefined);
-  return { cout: lignes.reduce((t, x) => t + x[3], 0), attendu: lignes.reduce((t, x) => t + x[5], 0) };
+  // Prix à une décimale : arrondi, sinon 150,0 M$ pile pourrait passer pour un dépassement.
+  const cout = Math.round(lignes.reduce((t, x) => t + x[3], 0) * 10) / 10;
+  return { cout, attendu: lignes.reduce((t, x) => t + x[5], 0) };
 }
 
 /**
  * Transforme une sélection en équipe à enregistrer, ou explique ce qui ne va pas. Le dépassement de budget n'est PAS un refus
- * ici (nos prix peuvent s'écarter d'un million de ceux du jeu, qui a déjà vérifié) : l'écran prévient seulement.
+ * ici (nos prix peuvent s'écarter un peu de ceux du jeu, qui a déjà vérifié) : l'écran prévient seulement.
  */
 export function construireEquipe(
   c: Conseil,

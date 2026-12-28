@@ -52,7 +52,7 @@ export function EquipeFantasy({ conseil, enregistree }: { conseil: Conseil; enre
         <div className="px-4 py-3">
           <dt className="text-[13px] text-fg-muted">Budget</dt>
           <dd className={`text-[20px] font-bold tabular-nums ${trop ? "text-out" : "text-fg"}`}>
-            {cout} <span className="text-[13px] font-medium">/ {BUDGET} M$</span>
+            {fmtNum(cout)} <span className="text-[13px] font-medium">/ {BUDGET} M$</span>
           </dd>
         </div>
         <div className="border-l border-line px-4 py-3">
@@ -85,7 +85,7 @@ export function EquipeFantasy({ conseil, enregistree }: { conseil: Conseil; enre
         />
       </ul>
       <div className="space-y-2 border-t border-line p-4">
-        {trop && <p className="text-[13px] text-out">Cette équipe dépasse le budget de {cout - BUDGET} M$.</p>}
+        {trop && <p className="text-[13px] text-out">Cette équipe dépasse le budget de {fmtNum(cout - BUDGET)} M$.</p>}
         {!memeSelection(sel, conseillee) && (
           <button type="button" className="btn btn-plain w-full" disabled={pending} onClick={() => { setRetour(null); setSel(conseillee); }}>
             Reprendre l&apos;équipe conseillée
@@ -166,7 +166,7 @@ function Case({
                 {f.prevu && <span className="block text-[12px] text-fg-muted">gardé pour la semaine du {dateLongue(f.prevu)}</span>}
               </span>
               <span className="shrink-0 text-[13px] tabular-nums text-fg-muted">
-                {fmtNum(f.valeur)} pts · {f.prix} M$
+                {fmtNum(f.valeur)} pts · {fmtNum(f.prix)} M$
               </span>
             </button>
           ))}
