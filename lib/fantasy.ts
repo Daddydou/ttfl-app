@@ -40,6 +40,8 @@ export interface Conseil {
   plus_tard: { joueur: string; equipe: string; prix: number; semaine: string }[];
   choix: Choix[];
   equipes_manquantes: string[];
+  /** Vrai si le moteur a lu l'API du jeu : l'équipe posée et les scores en viennent, rien à enregistrer ici. */
+  api_jeu?: boolean;
 }
 
 export interface JoueurJoue {

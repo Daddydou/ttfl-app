@@ -85,6 +85,19 @@ describe("page", () => {
     expect(screen.queryByText(/dépasse le budget/)).toBeNull();
   });
 
+  it("API du jeu lue : rien à enregistrer, et l'écart avec le conseil est signalé", async () => {
+    const titulaires = POSTES.map((poste, i) => ({ pid: i === 0 ? 7 : i + 1, joueur: `Joueur ${i + 1}`, equipe: "BOS", prix: 29, poste }));
+    await rendre({
+      ttfl_fantasy_conseils: [ligne(conseil({ api_jeu: true }))],
+      ttfl_fantasy_equipes: [{ semaine: "2026-12-28", titulaires, sixieme: null, score: null, detail: null }],
+    });
+    expect(screen.queryByRole("button", { name: /C'est mon équipe|Équipe enregistrée/ })).toBeNull();
+    expect(screen.getByText(/rien à enregistrer/)).toBeInTheDocument();
+    expect(screen.getByText(/différente de l'équipe conseillée/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reprendre l'équipe conseillée" }));
+    expect(screen.queryByText(/différente de l'équipe conseillée/)).toBeNull();
+  });
+
   it("équipe déjà enregistrée : bouton inactif tant que rien ne change", async () => {
     const titulaires = POSTES.map((poste, i) => ({ pid: i + 1, joueur: `Joueur ${i + 1}`, equipe: "BOS", prix: 29, poste }));
     await rendre({

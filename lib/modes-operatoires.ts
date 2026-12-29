@@ -251,17 +251,18 @@ export const MODES: ModeOperatoire[] = [
     quand: "Chaque lundi après 9 h 40, puis un dernier coup d'œil le soir avant le premier match.",
     etapes: [
       "Ouvre Plus > Fantasy : l'équipe conseillée est prête, avec le prix et les points attendus de chaque joueur.",
-      "Recopie-la dans le jeu (« Ouvrir le jeu »). Si un prix ou un poste n'est pas le même, le jeu a raison : utilise « Changer ».",
-      "Touche « C'est mon équipe » avec exactement les joueurs posés dans le jeu. C'est ce qui permet de ne plus te proposer un joueur déjà utilisé.",
-      "Le soir, reviens voir : l'équipe est recalculée avec les dernières blessures jusqu'au premier match. Si tu changes un joueur, change-le aux deux endroits.",
+      "Recopie-la dans le jeu (« Ouvrir le jeu »). Les prix, les postes et les blessures viennent du jeu lui-même depuis le lundi 9 h.",
+      "C'est tout : ton équipe est relue dans le jeu à chaque calcul, avec les joueurs que tu ne peux plus reprendre. Rien à enregistrer dans l'application.",
+      "Le soir, reviens voir : la page est recalculée avec les dernières blessures jusqu'au premier match. Si un joueur devient forfait, change-le dans le jeu.",
       "Le score de chaque semaine s'affiche en bas de la page, mis à jour chaque matin.",
     ],
     attention: [
       "L'application n'envoie rien dans le jeu : c'est toi qui poses l'équipe.",
+      "Si le jeu ne répond pas, le calcul se fait avec nos propres prix, et le bouton « C'est mon équipe » revient dans la page.",
       "« Gardés pour plus tard » est une prévision, refaite à chaque calcul. Elle change avec les blessures et la forme.",
     ],
     lien: { href: "/fantasy", libelle: "Ouvrir Fantasy" },
-    misAJour: "2026-12-27",
+    misAJour: "2026-12-29",
   },
 
   // ── Surveillance et alertes ────────────────────────────────────────────────────────────────────────────────

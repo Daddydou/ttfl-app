@@ -86,14 +86,24 @@ export function EquipeFantasy({ conseil, enregistree }: { conseil: Conseil; enre
       </ul>
       <div className="space-y-2 border-t border-line p-4">
         {trop && <p className="text-[13px] text-out">Cette équipe dépasse le budget de {fmtNum(cout - BUDGET)} M$.</p>}
+        {inchangee && !memeSelection(sel, conseillee) && (
+          <p className="text-[13px] text-quest">Voici ton équipe posée : elle est différente de l&apos;équipe conseillée au dernier calcul.</p>
+        )}
         {!memeSelection(sel, conseillee) && (
           <button type="button" className="btn btn-plain w-full" disabled={pending} onClick={() => { setRetour(null); setSel(conseillee); }}>
             Reprendre l&apos;équipe conseillée
           </button>
         )}
-        <button type="button" className="btn btn-primary w-full" disabled={pending || inchangee} onClick={enregistrer}>
-          {pending ? "Enregistrement…" : inchangee ? "Équipe enregistrée" : "C'est mon équipe"}
-        </button>
+        {conseil.api_jeu ? (
+          <p className="text-[13px] leading-relaxed text-fg-muted">
+            Pose ton équipe dans le jeu : elle est relue ici à chaque calcul, tu n&apos;as rien à enregistrer. « Changer » sert à essayer un
+            autre joueur et à voir ce que cela donne.
+          </p>
+        ) : (
+          <button type="button" className="btn btn-primary w-full" disabled={pending || inchangee} onClick={enregistrer}>
+            {pending ? "Enregistrement…" : inchangee ? "Équipe enregistrée" : "C'est mon équipe"}
+          </button>
+        )}
         {retour && (
           <p role="status" className={`text-[13px] ${retour.ok ? "text-avail" : "text-out"}`}>
             {retour.texte}

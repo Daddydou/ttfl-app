@@ -191,4 +191,5 @@ poussé dans Supabase.
 ## Fantasy NBA (27/12/2026)
 - Page `/fantasy` (rangée dans Plus et le menu tiroir) : jeu hebdomadaire de Game Tracker (5 titulaires, un par poste, 150 M$, un joueur utilisé une seule fois dans la saison). Le CALCUL est dans le moteur (`ttfl/moteur/fantasy.py`, `ttfl/pont/fantasy.py`) ; l'app lit `ttfl_fantasy_conseils` (une ligne par semaine, JSON).
 - Seule écriture : `enregistrerEquipe` (`app/(app)/fantasy/actions.ts`) dans `ttfl_fantasy_equipes`. Le moteur en déduit les joueurs déjà utilisés et y écrit le score. Autorisée après le premier match (corriger, compléter une semaine oubliée). Aucun envoi vers le jeu.
+- Depuis le 29/12/2026 le moteur lit l'API Fantasy du jeu (`conseil.api_jeu`) : équipe posée, scores et joueurs retirés arrivent seuls, le bouton « C'est mon équipe » n'est affiché que si l'API n'a pas répondu.
 - Logique pure : `lib/fantasy.ts` ; écran : `components/fantasy/EquipeFantasy.tsx`. Tests : `tests/fantasy.test.tsx`. Migration : `ttfl/pont/migration_fantasy.sql`.

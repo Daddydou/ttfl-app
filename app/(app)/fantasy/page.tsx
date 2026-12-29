@@ -133,7 +133,7 @@ export default async function FantasyPage() {
                       );
                     })}
                   </ul>
-                  {ancien && (
+                  {ancien && !c.api_jeu && (
                     <details className="border-t border-line p-4">
                       <summary className="cursor-pointer text-[13px] font-semibold text-court-400">Corriger cette équipe</summary>
                       <div className="mt-3">
