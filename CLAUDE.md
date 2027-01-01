@@ -193,3 +193,6 @@ poussé dans Supabase.
 - Seule écriture : `enregistrerEquipe` (`app/(app)/fantasy/actions.ts`) dans `ttfl_fantasy_equipes`. Le moteur en déduit les joueurs déjà utilisés et y écrit le score. Autorisée après le premier match (corriger, compléter une semaine oubliée). Aucun envoi vers le jeu.
 - Depuis le 29/12/2026 le moteur lit l'API Fantasy du jeu (`conseil.api_jeu`) : équipe posée, scores et joueurs retirés arrivent seuls, le bouton « C'est mon équipe » n'est affiché que si l'API n'a pas répondu.
 - Logique pure : `lib/fantasy.ts` ; écran : `components/fantasy/EquipeFantasy.tsx`. Tests : `tests/fantasy.test.tsx`. Migration : `ttfl/pont/migration_fantasy.sql`.
+
+## Mise à jour 2027-01-01 — Vainqueurs : confirmation avant un choix contre le favori
+- Toucher l'équipe non favorite n'enregistre plus rien directement : la carte du match rappelle la probabilité du favori et le bilan de la saison contre le favori, puis demande « Choisir … quand même » (`components/VainqueursListe.tsx`, `contreFavori` et `bilanContreFavori` dans `lib/vainqueurs.ts`). Rien n'est interdit, les choix déjà posés ne bougent pas.

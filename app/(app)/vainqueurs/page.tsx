@@ -5,6 +5,7 @@ import { aujourdhuiNY, ajouterJours } from "@/lib/planning";
 import { maintenantMs } from "@/lib/plan30";
 import { indexerPicks, type Blesse, type PickCompte } from "@/lib/blesses";
 import { chargerSecret, masquerLignes } from "@/lib/secret";
+import { bilanContreFavori } from "@/lib/vainqueurs";
 import type { ChoixVainqueur, MatchVainqueur, PronoKt } from "@/lib/vainqueurs";
 import type { ResultatPasse } from "@/lib/forme-equipes";
 import { chargerClassementConference } from "@/lib/classement-conference";
@@ -51,6 +52,21 @@ export default async function VainqueursPage() {
   // Choix enregistrés et ce qui est chez Thomas (relu par le moteur) : les deux en même temps (rapidité, 20/12/2026).
   // Table absente ou vide : on n'affiche simplement rien.
   const ids = liste.map((m) => m.event_id);
+  // Mes choix de la saison contre le favori : rappelés avant d'en faire un autre. Lecture impossible : rien n'est rappelé.
+  const { data: manuels } = await supabase
+    .from("ttfl_vainqueurs_choix")
+    .select("event_id,choix,source")
+    .eq("source", "manuel")
+    .returns<ChoixVainqueur[]>();
+  const { data: juges } = manuels?.length
+    ? await supabase
+        .from("ttfl_vainqueurs_matchs")
+        .select("event_id,favori,resultat")
+        .in("event_id", manuels.map((c) => c.event_id))
+        .not("resultat", "is", null)
+        .returns<Pick<MatchVainqueur, "event_id" | "favori" | "resultat">[]>()
+    : { data: [] };
+  const historique = bilanContreFavori(juges ?? [], manuels ?? []);
   const [{ data: choix }, { data: kt }] = ids.length
     ? await Promise.all([
         supabase.from("ttfl_vainqueurs_choix").select("event_id,choix,source,maj_le").in("event_id", ids).returns<ChoixVainqueur[]>(),
@@ -74,7 +90,7 @@ export default async function VainqueursPage() {
   return (
     <div className="space-y-4">
       <PageHeader titre="Vainqueurs" sousTitre="Le favori des bookmakers pour chaque match, avec les blessés" action={<Aide fiche="vainqueurs" />} />
-      <VainqueursListe matchs={liste} choix={choix ?? []} kt={kt ?? []} blesses={blesses ?? []} picks={picks} forme={passes ?? []} classement={classement} maintenantMs={maintenantMs()} />
+      <VainqueursListe matchs={liste} choix={choix ?? []} kt={kt ?? []} blesses={blesses ?? []} picks={picks} forme={passes ?? []} classement={classement} historique={historique} maintenantMs={maintenantMs()} />
     </div>
   );
 }

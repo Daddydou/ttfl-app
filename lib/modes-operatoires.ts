@@ -235,13 +235,13 @@ export const MODES: ModeOperatoire[] = [
     quand: "Quand tu veux contredire le favori (cote la plus basse) avant le début du match.",
     etapes: [
       "Ouvre l'onglet Vainqueurs et repère le match.",
-      "Modifie le vainqueur et enregistre.",
+      "Touche l'équipe que tu veux. Si elle n'est pas favorite, l'application te rappelle ton bilan et te demande de confirmer.",
       "Le message « Envoi chez Thomas en cours » s'affiche : ton choix arrive dans l'application de Thomas en 3 minutes environ (mesuré le 23/10 : 2 min 45 s), jusqu'à 6-7 minutes si le moteur cloud est déjà en train de tourner.",
       "Quand « Validé chez Thomas » s'affiche (avec une coche verte), c'est enregistré chez lui. En cas de doute, regarde Plus > Système > Journal des actions.",
     ],
     attention: ["Chaque match se ferme à son coup d'envoi : modifie ton choix avant, l'envoi se fait match par match."],
     lien: { href: "/vainqueurs", libelle: "Ouvrir Vainqueurs" },
-    misAJour: "2026-10-24",
+    misAJour: "2027-01-01",
   },
   {
     id: "fantasy",

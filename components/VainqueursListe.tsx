@@ -12,9 +12,11 @@ import { libelleRang, libelleRangLong, type ClassementConference, type RangConfe
 import { blessesDuMatch, blessesSansEquipe, derniereMaj, type Blesse, type PicksParJoueur } from "@/lib/blesses";
 import {
   aRegarder,
+  autre,
   bilanSoiree,
   choixEffectif,
   commence,
+  contreFavori,
   etatKt,
   heureParis,
   nomEquipe,
@@ -22,6 +24,7 @@ import {
   prochaineSoireeNonJouee,
   pourcent,
   probabilite,
+  type BilanContreFavori,
   type ChoixVainqueur,
   type Cote,
   type MatchVainqueur,
@@ -38,6 +41,7 @@ export function VainqueursListe({
   picks = {},
   forme = [],
   classement = {},
+  historique = null,
   maintenantMs,
 }: {
   matchs: MatchVainqueur[];
@@ -46,12 +50,14 @@ export function VainqueursListe({
   blesses?: Blesse[];
   picks?: PicksParJoueur; // comptes qui ont chaque blessé en pick (C1, C2...), déjà filtrés du pick secret
   classement?: ClassementConference; // rang de chaque équipe dans sa conférence (ESPN), vide si indisponible
+  historique?: BilanContreFavori | null; // mes choix de la saison contre le favori (rappelé avant d'en faire un autre)
   forme?: ResultatPasse[]; // matchs récents terminés (toutes équipes) : sert aux pastilles V/D de chaque équipe
   maintenantMs: number;
 }) {
   const router = useRouter();
   const [erreur, setErreur] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [aConfirmer, setAConfirmer] = useState<string | null>(null); // match dont le choix contre le favori attend un oui
   const parMatch = new Map(choix.map((c) => [c.event_id, c]));
   const parMatchKt = new Map(kt.map((k) => [k.event_id, k]));
   const indexForme = indexerForme(forme);
@@ -155,11 +161,27 @@ export function VainqueursListe({
                           gagnante={m.resultat === cote}
                           desactive={ferme || pending}
                           onClick={() => {
-                            if (effectif !== cote) agir(() => choisirVainqueur(m.event_id, cote));
+                            if (effectif === cote) return setAConfirmer(null);
+                            if (contreFavori(m, cote)) return setAConfirmer(m.event_id);
+                            setAConfirmer(null);
+                            agir(() => choisirVainqueur(m.event_id, cote));
                           }}
                         />
                       ))}
                     </div>
+                    {aConfirmer === m.event_id && m.favori && !ferme && (
+                      <ConfirmationContreFavori
+                        m={m}
+                        favori={m.favori}
+                        historique={historique}
+                        desactive={pending}
+                        onOui={() => {
+                          setAConfirmer(null);
+                          agir(() => choisirVainqueur(m.event_id, autre(m.favori!)));
+                        }}
+                        onNon={() => setAConfirmer(null)}
+                      />
+                    )}
                     <div className="grid grid-cols-2 gap-2" aria-label="Forme des équipes (5 derniers matchs)">
                       {(["ext", "dom"] as Cote[]).map((cote) => (
                         <FormeEquipe
@@ -201,6 +223,43 @@ export function VainqueursListe({
           {Object.keys(picks).length > 0 ? " C1, C2, etc. = les comptes qui ont ce joueur en pick." : ""}
         </p>
       )}
+    </div>
+  );
+}
+
+function ConfirmationContreFavori({
+  m,
+  favori,
+  historique,
+  desactive,
+  onOui,
+  onNon,
+}: {
+  m: MatchVainqueur;
+  favori: Cote;
+  historique: BilanContreFavori | null;
+  desactive: boolean;
+  onOui: () => void;
+  onNon: () => void;
+}) {
+  const p = probabilite(m, favori);
+  return (
+    <div role="alert" className="space-y-2 rounded-[12px] bg-quest/10 px-3 py-2.5 text-[13px] text-fg">
+      <p>
+        Le favori est {nomEquipe(m, favori)}
+        {p !== null ? ` (${pourcent(p)} de chances)` : ""}.
+        {historique && historique.n > 0
+          ? ` Cette saison, tes choix contre le favori : ${historique.bons} bon${historique.bons > 1 ? "s" : ""} sur ${historique.n}.`
+          : ""}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button className="btn btn-plain btn-sm" disabled={desactive} onClick={onNon}>
+          Annuler
+        </button>
+        <button className="btn btn-plain btn-sm" disabled={desactive} onClick={onOui}>
+          Choisir {nomEquipe(m, autre(favori))} quand même
+        </button>
+      </div>
     </div>
   );
 }

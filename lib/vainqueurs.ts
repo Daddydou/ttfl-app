@@ -76,6 +76,28 @@ export function choixEffectif(m: MatchVainqueur, choix: ChoixVainqueur | undefin
   return choix?.choix ?? m.favori;
 }
 
+// Choisir `cote` irait contre le favori : l'application demande alors confirmation (révision des formules, 01/01/2027).
+export function contreFavori(m: MatchVainqueur, cote: Cote): boolean {
+  return !!m.favori && cote !== m.favori;
+}
+
+export interface BilanContreFavori {
+  n: number; // matchs terminés où le choix à la main allait contre le favori
+  bons: number;
+}
+
+export function bilanContreFavori(
+  matchs: Pick<MatchVainqueur, "event_id" | "favori" | "resultat">[],
+  choix: Pick<ChoixVainqueur, "event_id" | "choix" | "source">[],
+): BilanContreFavori {
+  const parMatch = new Map(matchs.map((m) => [m.event_id, m]));
+  const juges = choix.filter((c) => {
+    const m = parMatch.get(c.event_id);
+    return c.source === "manuel" && !!m?.resultat && !!m.favori && c.choix !== m.favori;
+  });
+  return { n: juges.length, bons: juges.filter((c) => c.choix === parMatch.get(c.event_id)!.resultat).length };
+}
+
 export function heureParis(iso: string): string {
   return new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 }

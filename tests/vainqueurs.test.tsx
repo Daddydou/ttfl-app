@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { bilanSoiree, choixEffectif, commence, parSoiree, pourcent, probabilite, type ChoixVainqueur, type MatchVainqueur } from "@/lib/vainqueurs";
+import { bilanContreFavori, bilanSoiree, choixEffectif, commence, parSoiree, pourcent, probabilite, type ChoixVainqueur, type MatchVainqueur } from "@/lib/vainqueurs";
 
 const refresh = vi.fn();
 const choisir = vi.fn();
@@ -87,6 +87,8 @@ describe("Onglet Vainqueurs", () => {
     choisir.mockResolvedValue({ ok: true });
     render(<VainqueursListe matchs={[match("a")]} choix={[]} maintenantMs={MAINTENANT} />);
     fireEvent.click(screen.getByRole("button", { name: /New York Knicks/ }));
+    expect(choisir).not.toHaveBeenCalled(); // contre le favori : confirmation demandée d'abord
+    fireEvent.click(screen.getByRole("button", { name: "Choisir New York Knicks quand même" }));
     await waitFor(() => expect(choisir).toHaveBeenCalledWith("a", "ext"));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
   });
@@ -95,6 +97,32 @@ describe("Onglet Vainqueurs", () => {
     render(<VainqueursListe matchs={[match("a")]} choix={[]} maintenantMs={MAINTENANT} />);
     fireEvent.click(screen.getByRole("button", { name: /Boston Celtics/ }));
     expect(choisir).not.toHaveBeenCalled();
+  });
+
+  it("choix contre le favori : rappel du bilan, puis annulation sans rien enregistrer", () => {
+    render(<VainqueursListe matchs={[match("a")]} choix={[]} historique={{ n: 16, bons: 6 }} maintenantMs={MAINTENANT} />);
+    fireEvent.click(screen.getByRole("button", { name: /New York Knicks/ }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Le favori est Boston Celtics (64 % de chances). Cette saison, tes choix contre le favori : 6 bons sur 16.");
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(choisir).not.toHaveBeenCalled();
+  });
+
+  it("sans favori connu, ou en revenant vers le favori : pas de confirmation", async () => {
+    choisir.mockResolvedValue({ ok: true });
+    const { rerender } = render(<VainqueursListe matchs={[match("a", { favori: null, prob_dom: null })]} choix={[]} maintenantMs={MAINTENANT} />);
+    fireEvent.click(screen.getByRole("button", { name: /New York Knicks/ }));
+    await waitFor(() => expect(choisir).toHaveBeenCalledWith("a", "ext"));
+    rerender(<VainqueursListe matchs={[match("b")]} choix={[{ event_id: "b", choix: "ext", source: "manuel" }]} maintenantMs={MAINTENANT} />);
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /Boston Celtics/ })[0]).toBeEnabled());
+    fireEvent.click(screen.getAllByRole("button", { name: /Boston Celtics/ })[0]);
+    await waitFor(() => expect(choisir).toHaveBeenCalledWith("b", "dom"));
+  });
+
+  it("bilan contre le favori : seulement les choix à la main, jugés, différents du favori", () => {
+    const ms = [match("a", { resultat: "ext" }), match("b", { resultat: "dom" }), match("c"), match("d", { resultat: "ext" })];
+    const ch = (event_id: string, choix: "dom" | "ext", source: "manuel" | "auto" = "manuel") => ({ event_id, choix, source });
+    expect(bilanContreFavori(ms, [ch("a", "ext"), ch("b", "ext"), ch("c", "ext"), ch("d", "dom"), ch("x", "ext"), ch("d", "ext", "auto")])).toEqual({ n: 2, bons: 1 });
   });
 
   it("match commencé : boutons désactivés", () => {
@@ -116,6 +144,7 @@ describe("Onglet Vainqueurs", () => {
     choisir.mockResolvedValue({ ok: false, error: "Le match a commencé : le pronostic est fermé." });
     render(<VainqueursListe matchs={[match("a")]} choix={[]} maintenantMs={MAINTENANT} />);
     fireEvent.click(screen.getByRole("button", { name: /New York Knicks/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Choisir New York Knicks quand même" }));
     expect(await screen.findByText(/pronostic est fermé/)).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
