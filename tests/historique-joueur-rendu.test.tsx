@@ -41,9 +41,9 @@ describe("HistoriqueJoueur (rendu)", () => {
     expect(html).toContain(">41<");
   });
 
-  it("explique la forme et affiche les repères", () => {
-    expect(html).toContain("33,3 de moyenne TTFL sur ses 3 matchs de la saison");
-    expect(html).toContain("70 % pour la saison passée");
+  it("affiche les repères, sans le paragraphe qui résumait la forme (retiré le 02/01/2027)", () => {
+    expect(html).not.toContain("de moyenne TTFL sur");
+    expect(html).not.toContain("saison passée");
     expect(html).toContain("Matchs à 40+");
     expect(html).toContain("1 sur 3");
     expect(html).toContain("Pts · reb · pds");
@@ -52,6 +52,10 @@ describe("HistoriqueJoueur (rendu)", () => {
   it("un seul match : libellé au singulier", () => {
     const un = renderToStaticMarkup(<HistoriqueJoueur h={{ ...h, recents: h.recents.slice(0, 1), n10: 1 }} />);
     expect(un).toContain("Dernier match");
-    expect(un).toContain("son seul match de la saison");
+  });
+
+  it("aucun match joué : le dit", () => {
+    const aucun = renderToStaticMarkup(<HistoriqueJoueur h={{ ...h, recents: [], n10: 0, moy5: null, moy10: null }} />);
+    expect(aucun).toContain("Pas encore de match joué cette saison.");
   });
 });

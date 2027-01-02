@@ -25,6 +25,8 @@ import {
   type TtflPlan30,
 } from "@/lib/plan30";
 import { HistoriqueJoueur as FormeJoueur } from "@/components/HistoriqueJoueur";
+import { ParisDuJoueur } from "@/components/ParisDuJoueur";
+import { parisDe, type ParisJoueur, type ParisParSoiree } from "@/lib/paris-joueurs";
 import type { HistoriqueJoueur, Mode } from "@/lib/types";
 import { BadgeX2 } from "@/components/BadgeX2";
 import { BadgeQuestionable } from "@/components/BadgeQuestionable";
@@ -44,8 +46,10 @@ export function PlanTrenteJours({
   verrous,
   captures,
   historiques,
+  paris,
   x2,
 }: {
+  paris?: ParisParSoiree; // paris par joueur des soirées relevées (ce soir seulement, en pratique)
   historiques?: Record<string, HistoriqueJoueur>; // forme du moment par joueur (nom normalisé), fournie par la page
   plans: TtflPlan30[];
   compte: string;
@@ -170,6 +174,7 @@ export function PlanTrenteJours({
               capture={captureDuPick(captures, compte, jour.date, jour.joueur)}
               x2={x2Pour(x2, compte, jour.date, jour.joueur)}
               historique={jour.joueur ? (historiques?.[normaliserNom(jour.joueur)] ?? null) : null}
+              paris={jour.joueur ? parisDe(paris, jour.date, jour.joueur) : undefined}
               verrouille={
                 jour.statut === "valide" &&
                 !!jour.joueur &&
@@ -292,8 +297,10 @@ function DetailJour({
   verrouille,
   capture,
   historique,
+  paris,
   x2,
 }: {
+  paris?: ParisJoueur | null;
   jour: JourPlan30;
   compte: string;
   mode: Mode;
@@ -352,11 +359,14 @@ function DetailJour({
         />
       </div>
 
-      {historique && (
+      {(historique || paris) && (
         <details className="border-t border-line pt-2" open>
-          <summary className="cursor-pointer text-[13px] font-medium text-fg-muted">Forme du moment</summary>
-          <div className="mt-2">
-            <FormeJoueur h={historique} />
+          <summary className="cursor-pointer text-[13px] font-medium text-fg-muted">
+            {!historique ? "Paris du soir" : paris === undefined ? "Forme du moment" : "Forme du moment et paris"}
+          </summary>
+          <div className="mt-2 space-y-3">
+            {historique && <FormeJoueur h={historique} />}
+            <ParisDuJoueur paris={paris} />
           </div>
         </details>
       )}

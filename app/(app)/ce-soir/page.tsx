@@ -46,6 +46,7 @@ import {
   type Nuit,
   type PickLigne,
 } from "@/lib/planning";
+import { COLONNES_PARIS, indexerParis, parisDe, type LigneParis } from "@/lib/paris-joueurs";
 import { indexerHistoriques } from "@/lib/forme-joueur";
 import type { HistoriqueJoueur, Mode, TtflManualAbsent, TtflRun } from "@/lib/types";
 
@@ -107,7 +108,7 @@ export default async function PicksConseillesPage({
 
   const avecPlanEquipe = zone.id === "equipe"; // Plan 30 des comptes 03 à 12 (un plan par compte, écrit par le moteur)
 
-  const [soiree, picksRes, absentsRes, planRes, verrousRes, suiviRes, secret, capturesBrutes, planEquipeRes, lignesX2, x2Utilises] = await Promise.all([
+  const [soiree, picksRes, absentsRes, planRes, verrousRes, suiviRes, secret, capturesBrutes, planEquipeRes, lignesX2, x2Utilises, parisRes] = await Promise.all([
     chargerSoiree(supabase, mode, date),
     supabase
       .from("ttfl_picks")
@@ -144,7 +145,14 @@ export default async function PicksConseillesPage({
       : Promise.resolve({ data: [] as TtflPlan30[], error: null }),
     lireLignesX2(supabase, aujourdhui),
     lireX2Utilises(supabase, aujourdhui),
+    // Paris par joueur : seulement la date et le détail. Les autres colonnes portent des picks proches du compte secret.
+    supabase
+      .from("ttfl_suivi_paris")
+      .select(COLONNES_PARIS)
+      .gte("pick_date", date < aujourdhui ? date : aujourdhui)
+      .returns<LigneParis[]>(),
   ]);
+  const paris = indexerParis(parisRes.data ?? []); // table illisible = pas de paris affichés, jamais d'erreur
   const nowMs = maintenantMs();
   // Pick secret du compte 02 : tout ce qui trahirait son joueur (picks, cycle, plan, verrous, suivi, captures) est
   // retiré tant que la soirée n'est ni close, ni révélée (lib/secret.ts).
@@ -246,6 +254,7 @@ export default async function PicksConseillesPage({
       date={date}
       zoneLabel={libelleVue}
       cotes={cotesParJoueur.get(c.player)}
+      paris={parisDe(paris, date, c.player)}
       picke={pickeSurTous(c.player, c.comptesLibres)}
       prevus={soireesPrevues(
         plansParCompte,
@@ -352,6 +361,7 @@ export default async function PicksConseillesPage({
                 captures={captures}
                 x2={x2}
                 historiques={historiques}
+                paris={paris}
               />
             )}
             <SuiviFormules lignes={suiviVisible} />
@@ -376,6 +386,7 @@ export default async function PicksConseillesPage({
           aujourdhui={aujourdhui}
           maintenantMs={maintenantMs()}
           historiques={historiquesEquipe}
+          paris={paris}
           x2={x2}
         />
       )}

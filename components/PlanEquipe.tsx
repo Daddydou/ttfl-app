@@ -1,4 +1,6 @@
 import { HistoriqueJoueur as FormeJoueur } from "@/components/HistoriqueJoueur";
+import { ParisDuJoueur } from "@/components/ParisDuJoueur";
+import { parisDe, type ParisParSoiree } from "@/lib/paris-joueurs";
 import { Icon } from "@/components/ui/Icon";
 import { planEquipeParJour, planPerime, type TtflPlan30 } from "@/lib/plan30";
 import { normaliserNom } from "@/lib/planning";
@@ -15,8 +17,10 @@ export function PlanEquipe({
   aujourdhui,
   maintenantMs,
   historiques,
+  paris,
   x2,
 }: {
+  paris?: ParisParSoiree; // paris par joueur des soirées relevées (ce soir seulement, en pratique)
   plans: TtflPlan30[];
   aujourdhui: string;
   maintenantMs: number;
@@ -86,8 +90,9 @@ export function PlanEquipe({
                     <li key={g.joueur} className="text-[13px]">
                       <details>
                         <summary className="flex cursor-pointer items-baseline justify-between gap-3">{ligne}</summary>
-                        <div className="mt-2 rounded-[14px] bg-surface-2 px-3 py-3">
+                        <div className="mt-2 space-y-3 rounded-[14px] bg-surface-2 px-3 py-3">
                           <FormeJoueur h={forme} />
+                          <ParisDuJoueur paris={parisDe(paris, j.date, g.joueur)} />
                         </div>
                       </details>
                     </li>

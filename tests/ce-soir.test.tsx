@@ -192,6 +192,20 @@ describe("Picks conseillés", () => {
     expect(screen.getByText(/reb indispo/)).toBeInTheDocument();
   });
 
+  it("fiche joueur : paris du soir affichés, « Calcul du moteur » retiré, pick virtuel jamais montré", async () => {
+    await rendre({
+      ...base(),
+      ttfl_projections: douze().map((p) => ({ ...p, explanation: "Forme à 21% issue de la saison précédente" })),
+      ttfl_suivi_paris: [{ pick_date: "2026-10-20", joueur: "Joueur Secret", joueur_reference: "Autre Secret",
+        details: [{ joueur: "Joueur 1", points: 33.5, rebonds: 6.5, passes: 7.5, pra: 49.5, projection: 60, corrigee: 57.23 }] }],
+    });
+    const carte = screen.getAllByRole("article")[0];
+    expect(within(carte).getByText("Paris du soir")).toBeInTheDocument();
+    expect(within(carte).getByText("49,5")).toBeInTheDocument();
+    expect(screen.queryByText(/issue de la saison précédente/)).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Secret|57[.,]23/);
+  });
+
   it("prévient quand il n'y a aucune soirée à venir et montre le dernier classement connu", async () => {
     await rendre({
       ...base(),

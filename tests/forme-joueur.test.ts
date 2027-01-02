@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateCourte, indexerHistoriques, lectureForme, reperes, tendance } from "@/lib/forme-joueur";
+import { dateCourte, indexerHistoriques, reperes } from "@/lib/forme-joueur";
 import type { HistoriqueJoueur } from "@/lib/types";
 
 const base: HistoriqueJoueur = {
@@ -24,34 +24,6 @@ describe("forme du joueur", () => {
   it("date courte : jour, numéro et mois, sans dépendre du fuseau", () => {
     expect(dateCourte("2026-10-25")).toBe("dim. 25 oct.");
     expect(dateCourte("pas une date")).toBe("pas une date");
-  });
-
-  it("tendance : hausse, baisse, stable, et rien sous 6 matchs", () => {
-    expect(tendance(base)).toBe("hausse");
-    expect(tendance({ ...base, moy5: 33 })).toBe("baisse");
-    expect(tendance({ ...base, moy5: 38.5 })).toBe("stable");
-    expect(tendance({ ...base, n10: 5 })).toBeNull();
-  });
-
-  it("lecture : moyenne sur 10 matchs, minutes et tendance", () => {
-    const t = lectureForme(base);
-    expect(t).toContain("38,0 de moyenne TTFL sur ses 10 derniers matchs");
-    expect(t).toContain("33 min par match");
-    expect(t).toContain("en hausse");
-    expect(t).not.toContain("saison passée");
-  });
-
-  it("début de saison : peu de matchs et poids de la saison passée expliqués", () => {
-    const h: HistoriqueJoueur = { ...base, n10: 3, saison: { n: 3, moy: 49.3 }, moy10: 49.3, moy5: 49.3, prior: 31.7, poids_prior: 0.7 };
-    const t = lectureForme(h);
-    expect(t).toContain("sur ses 3 matchs de la saison");
-    expect(t).toContain("31,7 de moyenne");
-    expect(t).toContain("70 % pour la saison passée");
-    expect(tendance(h)).toBeNull();
-  });
-
-  it("aucun match joué : phrase dédiée", () => {
-    expect(lectureForme({ ...base, n10: 0, moy10: null })).toBe("Pas encore de match joué cette saison.");
   });
 
   it("repères : tous présents à 10 matchs, sans doublon quand la saison tient dans les 10", () => {

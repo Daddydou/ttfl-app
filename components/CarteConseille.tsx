@@ -3,11 +3,13 @@ import { PickZoneButton } from "@/components/PickZoneButton";
 import { Icon } from "@/components/ui/Icon";
 import { Visage } from "@/components/Visage";
 import { HistoriqueJoueur } from "@/components/HistoriqueJoueur";
+import { ParisDuJoueur } from "@/components/ParisDuJoueur";
 import { fmtNum, nb } from "@/lib/format";
 import { phraseFourchette } from "@/lib/fourchette";
 import { plafondConnu } from "@/lib/pourquoi";
 import { libelleSoirees, type SoireeFuture } from "@/lib/futurs";
 import type { Conseille } from "@/lib/conseilles";
+import type { ParisJoueur } from "@/lib/paris-joueurs";
 import type { Mode, TtflCotes } from "@/lib/types";
 
 // Une carte du Top 10 conseillé : toutes les stats détaillées sont visibles d'emblée (pas de dépli).
@@ -18,6 +20,7 @@ export function CarteConseille({
   date,
   zoneLabel,
   cotes,
+  paris,
   picke,
   prevus = [],
 }: {
@@ -25,12 +28,13 @@ export function CarteConseille({
   mode: Mode;
   date: string;
   zoneLabel: string;
-  cotes?: TtflCotes;
+  cotes?: TtflCotes; // ancien import manuel (arrêté fin novembre 2026), affiché seulement sans paris relevés
+  paris?: ParisJoueur | null; // paris du soir ; undefined = soirée sans paris relevés
   picke: boolean; // déjà pické sur tous les comptes libres, pour cette soirée
   prevus?: SoireeFuture[]; // soirées suivantes où le Plan 30 le prévoit (pas encore posé)
 }) {
   const aDesCotes =
-    !!cotes && (cotes.ligne_points != null || cotes.ligne_rebonds != null || cotes.ligne_passes != null);
+    !paris && !!cotes && (cotes.ligne_points != null || cotes.ligne_rebonds != null || cotes.ligne_passes != null);
   const premier = c.rang === 1;
   const plusieursComptes = c.comptesLibres.length + c.comptesBloques.length > 1;
   const phrase = mode === "playoffs" ? null : phraseFourchette(c.projection); // calibrage mesuré en saison régulière
@@ -107,22 +111,15 @@ export function CarteConseille({
       )}
 
       {/* Détail replié (il se répétait sur les 10 cartes), ouvert d'emblée sur le n° 1 : la forme du moment réelle du
-          joueur d'abord (ce qui explique le chiffre « forme »), puis les ajustements du moteur. */}
-      {(c.historique || c.explanation) && (
+          joueur, puis les paris du soir. Le texte « Calcul du moteur » est retiré (demande de Daddy, 02/01/2027). */}
+      {(c.historique || paris) && (
         <details className="mt-2" open={premier}>
           <summary className="cursor-pointer text-[13px] font-medium text-fg-muted">
-            {c.historique ? "Forme du moment et détail du calcul" : "Détail du calcul"}
+            {!c.historique ? "Paris du soir" : paris === undefined ? "Forme du moment" : "Forme du moment et paris"}
           </summary>
           <div className="mt-2 space-y-3">
             {c.historique && <HistoriqueJoueur h={c.historique} />}
-            {c.explanation && (
-              <div>
-                {c.historique && (
-                  <p className="text-[12px] font-medium uppercase tracking-wide text-fg-muted">Calcul du moteur</p>
-                )}
-                <p className="mt-1 text-[14px] leading-snug text-fg-muted">{c.explanation}</p>
-              </div>
-            )}
+            <ParisDuJoueur paris={paris} />
           </div>
         </details>
       )}

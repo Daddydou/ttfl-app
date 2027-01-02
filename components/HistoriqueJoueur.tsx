@@ -1,4 +1,4 @@
-import { dateCourte, lectureForme, reperes, SEUIL_BON_SOIR } from "@/lib/forme-joueur";
+import { dateCourte, reperes, SEUIL_BON_SOIR } from "@/lib/forme-joueur";
 import type { HistoriqueJoueur as Historique } from "@/lib/types";
 
 // « Forme du moment » : ce que le joueur a réellement fait ces derniers matchs. C'est ce qui explique le chiffre
@@ -7,7 +7,7 @@ export function HistoriqueJoueur({ h }: { h: Historique }) {
   const liste = reperes(h);
   return (
     <div className="space-y-3">
-      <p className="text-[14px] leading-snug text-fg-muted">{lectureForme(h)}</p>
+      {h.n10 === 0 && <p className="text-[13px] text-fg-muted">Pas encore de match joué cette saison.</p>}
 
       {h.recents.length > 0 && (
         <div>

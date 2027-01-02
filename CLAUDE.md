@@ -196,3 +196,8 @@ poussé dans Supabase.
 
 ## Mise à jour 2027-01-01 — Vainqueurs : confirmation avant un choix contre le favori
 - Toucher l'équipe non favorite n'enregistre plus rien directement : la carte du match rappelle la probabilité du favori et le bilan de la saison contre le favori, puis demande « Choisir … quand même » (`components/VainqueursListe.tsx`, `contreFavori` et `bilanContreFavori` dans `lib/vainqueurs.ts`). Rien n'est interdit, les choix déjà posés ne bougent pas.
+
+## Mise à jour 2027-01-02 — Fiches joueurs : paris du soir, sans le détail du calcul
+- Demande de Daddy : le paragraphe qui résumait la forme et le bloc « Calcul du moteur » (`explanation`) ne s'affichent plus. Ne pas les remettre.
+- À la place, « Paris du soir » (`components/ParisDuJoueur.tsx`, `lib/paris-joueurs.ts`) dans Conseillés, Plan 30 et plan de l'équipe : lignes d'ouverture DraftKings (points, rebonds, passes, total) lues dans `ttfl_suivi_paris.details`. Ce soir seulement : le moteur ne relève pas les soirées suivantes.
+- SECRET du compte 02 : de cette table, ne lire que `COLONNES_PARIS` (`pick_date`, `details`), jamais `joueur*`, et ne pas afficher `corrigee` (projection corrigée par les paris). Tests : `tests/paris-joueurs.test.tsx`.

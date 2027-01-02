@@ -1,10 +1,9 @@
 // Forme récente d'un joueur (logique PURE). Les chiffres viennent du moteur (moteur/historique.py) ; ici seulement de la
-// mise en phrases : aucun score n'est recalculé.
+// mise en forme : aucun score n'est recalculé.
 
 import type { HistoriqueJoueur } from "@/lib/types";
 
 export const SEUIL_BON_SOIR = 40; // même repère que « S'il joue » (chances de faire 40 ou plus)
-const ECART_TENDANCE = 2; // en dessous de 2 points d'écart entre moy5 et moy10, la forme est dite stable
 
 const f1 = (n: number): string => n.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const f0 = (n: number): string => n.toLocaleString("fr-FR", { maximumFractionDigits: 0 });
@@ -18,38 +17,6 @@ export function dateCourte(iso: string): string {
     month: "short",
     timeZone: "UTC",
   });
-}
-
-export type Tendance = "hausse" | "baisse" | "stable";
-
-// Forme des 5 derniers matchs comparée à celle des 10 derniers (il faut au moins 6 matchs pour que ça veuille dire).
-export function tendance(h: HistoriqueJoueur): Tendance | null {
-  if (h.n10 < 6 || h.moy5 === null || h.moy10 === null) return null;
-  const ecart = h.moy5 - h.moy10;
-  if (ecart >= ECART_TENDANCE) return "hausse";
-  if (ecart <= -ECART_TENDANCE) return "baisse";
-  return "stable";
-}
-
-const LIBELLE_TENDANCE: Record<Tendance, string> = {
-  hausse: "en hausse sur les 5 derniers matchs",
-  baisse: "en baisse sur les 5 derniers matchs",
-  stable: "forme stable",
-};
-
-// Lecture de la forme en une ou deux phrases : ce que montrent les derniers matchs, et ce que la forme affichée mélange.
-export function lectureForme(h: HistoriqueJoueur): string {
-  if (h.moy10 === null || h.n10 === 0) return "Pas encore de match joué cette saison.";
-  const n = h.n10;
-  const portee = n >= 10 ? "ses 10 derniers matchs" : n === 1 ? "son seul match de la saison" : `ses ${n} matchs de la saison`;
-  let debut = `${f1(h.moy10)} de moyenne TTFL sur ${portee}`;
-  if (h.min10 !== null) debut += `, ${f0(h.min10)} min par match`;
-  const t = tendance(h);
-  let phrase = `${debut}${t ? ` · ${LIBELLE_TENDANCE[t]}` : ""}.`;
-  if (h.prior !== undefined && (h.poids_prior ?? 0) >= 0.2) {
-    phrase += ` La forme affichée mélange cette saison avec la précédente (${f1(h.prior)} de moyenne) : ${f0((h.poids_prior ?? 0) * 100)} % pour la saison passée, car peu de matchs sont joués.`;
-  }
-  return phrase;
 }
 
 export interface Repere {
